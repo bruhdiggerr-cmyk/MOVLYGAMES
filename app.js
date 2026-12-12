@@ -766,32 +766,30 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     }
     let announceBusy = false;
     let lastAnnounce = '';
-    async function loadAnnouncement(useApi) {
+    async function loadAnnouncement() {
       if (announceBusy) return;
       announceBusy = true;
       const el = document.getElementById('announceText');
       if (!el) { announceBusy = false; return; }
       try {
-        if (useApi) {
-          for (const url of ANNOUNCE_API) {
-            try {
-              const res = await fetch(url + '&t=' + Date.now(), { cache: 'no-store' });
-              if (res.ok) {
-                const data = await res.json();
-                if (data && data.content) {
-                  const text = decodeB64(data.content).trim();
-                  if (text && text !== lastAnnounce) {
-                    lastAnnounce = text;
-                    el.textContent = text;
-                  }
-                  if (text) return;
+        for (const url of ANNOUNCE_API) {
+          try {
+            const res = await fetch(url, { cache: 'no-cache' });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.content) {
+                const text = decodeB64(data.content).trim();
+                if (text && text !== lastAnnounce) {
+                  lastAnnounce = text;
+                  el.textContent = text;
                 }
+                if (text) return;
               }
-            } catch (e) {}
-          }
+            }
+          } catch (e) {}
         }
         const rawUrls = location.protocol.startsWith('http')
-          ? ['announcements.txt', ...ANNOUNCE_RAW]
+          ? [...ANNOUNCE_RAW, 'announcements.txt']
           : ANNOUNCE_RAW;
         for (const base of rawUrls) {
           try {
@@ -814,8 +812,8 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
         announceBusy = false;
       }
     }
-    loadAnnouncement(true).then(() => {
+    loadAnnouncement().then(() => {
       setInterval(() => {
-        if (!document.hidden) loadAnnouncement(false);
+        if (!document.hidden) loadAnnouncement();
       }, 100);
     });
