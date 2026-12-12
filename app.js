@@ -764,37 +764,58 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
       return new TextDecoder().decode(bytes);
     }
-    async function loadAnnouncement() {
+    let announceBusy = false;
+    let lastAnnounce = '';
+    async function loadAnnouncement(useApi) {
+      if (announceBusy) return;
+      announceBusy = true;
       const el = document.getElementById('announceText');
-      if (!el) return;
-      for (const url of ANNOUNCE_API) {
-        try {
-          const res = await fetch(url + '&t=' + Date.now(), { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.content) {
-              const text = decodeB64(data.content).trim();
-              if (text) {
-                el.textContent = text;
-                return;
+      if (!el) { announceBusy = false; return; }
+      try {
+        if (useApi) {
+          for (const url of ANNOUNCE_API) {
+            try {
+              const res = await fetch(url + '&t=' + Date.now(), { cache: 'no-store' });
+              if (res.ok) {
+                const data = await res.json();
+                if (data && data.content) {
+                  const text = decodeB64(data.content).trim();
+                  if (text && text !== lastAnnounce) {
+                    lastAnnounce = text;
+                    el.textContent = text;
+                  }
+                  if (text) return;
+                }
               }
-            }
+            } catch (e) {}
           }
-        } catch (e) {}
-      }
-      for (const base of ANNOUNCE_RAW) {
-        try {
-          const res = await fetch(base + '?t=' + Date.now(), { cache: 'no-store' });
-          if (res.ok) {
-            const text = (await res.text()).trim();
-            if (text) {
-              el.textContent = text;
-              return;
+        }
+        const rawUrls = location.protocol.startsWith('http')
+          ? ['announcements.txt', ...ANNOUNCE_RAW]
+          : ANNOUNCE_RAW;
+        for (const base of rawUrls) {
+          try {
+            const res = await fetch(base + '?t=' + Date.now(), { cache: 'no-store' });
+            if (res.ok) {
+              const text = (await res.text()).trim();
+              if (text && text !== lastAnnounce) {
+                lastAnnounce = text;
+                el.textContent = text;
+              }
+              if (text) return;
             }
-          }
-        } catch (e) {}
+          } catch (e) {}
+        }
+        if (!lastAnnounce) {
+          lastAnnounce = 'Welcome to Movlygames!';
+          el.textContent = lastAnnounce;
+        }
+      } finally {
+        announceBusy = false;
       }
-      el.textContent = 'Welcome to Movlygames!';
     }
-    loadAnnouncement();
-    setInterval(() => { if (!document.hidden) loadAnnouncement(); }, 60000);
+    loadAnnouncement(true).then(() => {
+      setInterval(() => {
+        if (!document.hidden) loadAnnouncement(false);
+      }, 100);
+    });
