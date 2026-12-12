@@ -75,13 +75,15 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
         try {
           const res = await fetch(u);
           if (!res.ok) continue;
-          const html = gnClean(await res.text());
+          const rawHtml = await res.text();
+          const html = gnClean(rawHtml);
           const base = u.replace(/[^/]*$/, "");
-          current = { title: g.title, doc: '<base href="' + base + '">' + html };
+          current = { title: g.title, url: u, doc: '<base href="' + base + '">' + html };
           const f = document.createElement('iframe');
           f.allow = "fullscreen; autoplay; gamepad";
           f.allowFullscreen = true;
-          f.srcdoc = current.doc;
+          if (html === rawHtml && /^https:\/\//i.test(u)) f.src = u;
+          else f.srcdoc = current.doc;
           f.onload = () => { try { f.contentWindow.document.addEventListener('keydown', panicHandler); } catch (e) {} };
           frameBox.replaceChildren(f);
           document.getElementById('winTitle').textContent = g.title;
