@@ -751,10 +751,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     
     loadGames();
 
-    const ANNOUNCE_API = [
-      'https://api.github.com/repos/bruhdiggerr-cmyk/MOVLYGAMES/contents/announcements.txt?ref=main',
-      'https://api.github.com/repos/bruhdiggerr-cmyk/MOVLYGAMES/contents/announcements.txt?ref=master'
-    ];
+    const REPO_API = 'https://api.github.com/repos/bruhdiggerr-cmyk/MOVLYGAMES/contents/';
     const ANNOUNCE_RAW = [
       'https://raw.githubusercontent.com/bruhdiggerr-cmyk/MOVLYGAMES/main/announcements.txt',
       'https://raw.githubusercontent.com/bruhdiggerr-cmyk/MOVLYGAMES/master/announcements.txt'
@@ -764,56 +761,130 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
       return new TextDecoder().decode(bytes);
     }
-    let announceBusy = false;
+    async function fetchRepoFile(name, branch) {
+      const res = await fetch(REPO_API + name + '?ref=' + branch, { cache: 'no-cache' });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data && data.content ? decodeB64(data.content) : null;
+    }
+    function applyLiveCss(cssText) {
+      let s = document.getElementById('liveStyle');
+      if (!s) {
+        s = document.createElement('style');
+        s.id = 'liveStyle';
+        document.head.appendChild(s);
+      }
+      s.textContent = cssText;
+      document.querySelectorAll('link[rel="stylesheet"]').forEach(l => {
+        if ((l.getAttribute('href') || '').includes('style.css')) l.disabled = true;
+      });
+    }
+    async function applyLivePage(branch) {
+      const [htmlText, cssText, jsText] = await Promise.all([
+        fetchRepoFile('index.html', branch),
+        fetchRepoFile('style.css', branch),
+        fetchRepoFile('app.js', branch)
+      ]);
+      if (!htmlText) return;
+      let out = htmlText;
+      if (cssText) {
+        out = out.replace(/<link[^>]*href=["']style\.css["'][^>]*>/i, '<style>' + cssText + '</style>');
+      }
+      if (jsText) {
+        out = out.replace(/<script[^>]*src=["']app\.js["'][^>]*><\/script>/i, () => '<script>' + jsText + '<\/script>');
+      }
+      document.open();
+      document.write(out);
+      document.close();
+    }
+    let syncBusy = false;
     let lastAnnounce = '';
-    async function loadAnnouncement() {
-      if (announceBusy) return;
-      announceBusy = true;
+    let repoBranch = 'main';
+    let knownShas = null;
+    async function syncRepo() {
+      if (syncBusy) return;
+      syncBusy = true;
       const el = document.getElementById('announceText');
-      if (!el) { announceBusy = false; return; }
       try {
-        for (const url of ANNOUNCE_API) {
+        let files = null;
+        for (const br of [repoBranch, repoBranch === 'main' ? 'master' : 'main']) {
           try {
-            const res = await fetch(url, { cache: 'no-cache' });
+            const res = await fetch(REPO_API + '?ref=' + br, { cache: 'no-cache' });
             if (res.ok) {
-              const data = await res.json();
-              if (data && data.content) {
-                const text = decodeB64(data.content).trim();
-                if (text && text !== lastAnnounce) {
-                  lastAnnounce = text;
-                  el.textContent = text;
-                }
-                if (text) return;
+              const list = await res.json();
+              if (Array.isArray(list)) {
+                repoBranch = br;
+                files = new Map(list.map(f => [f.name, f.sha]));
+                break;
               }
             }
           } catch (e) {}
         }
-        const rawUrls = location.protocol.startsWith('http')
-          ? [...ANNOUNCE_RAW, 'announcements.txt']
-          : ANNOUNCE_RAW;
-        for (const base of rawUrls) {
+        if (files) {
+          if (!knownShas) {
+            knownShas = {
+              'announcements.txt': files.get('announcements.txt') || '',
+              'style.css': files.get('style.css') || '',
+              'index.html': files.get('index.html') || '',
+              'app.js': files.get('app.js') || ''
+            };
+            const text = await fetchRepoFile('announcements.txt', repoBranch);
+            if (text && text.trim() && el) {
+              lastAnnounce = text.trim();
+              el.textContent = lastAnnounce;
+            }
+            return;
+          }
+          const nextHtml = files.get('index.html') || '';
+          const nextJs = files.get('app.js') || '';
+          if ((nextHtml && nextHtml !== knownShas['index.html']) || (nextJs && nextJs !== knownShas['app.js'])) {
+            if (!player.classList.contains('show')) {
+              knownShas['index.html'] = nextHtml;
+              knownShas['app.js'] = nextJs;
+              await applyLivePage(repoBranch);
+              return;
+            }
+          }
+          const nextCss = files.get('style.css') || '';
+          if (nextCss && nextCss !== knownShas['style.css']) {
+            knownShas['style.css'] = nextCss;
+            const cssText = await fetchRepoFile('style.css', repoBranch);
+            if (cssText) applyLiveCss(cssText);
+          }
+          const nextAnn = files.get('announcements.txt') || '';
+          if (nextAnn && nextAnn !== knownShas['announcements.txt']) {
+            knownShas['announcements.txt'] = nextAnn;
+            const text = await fetchRepoFile('announcements.txt', repoBranch);
+            if (text && text.trim() && text.trim() !== lastAnnounce && el) {
+              lastAnnounce = text.trim();
+              el.textContent = lastAnnounce;
+            }
+          }
+          return;
+        }
+        for (const base of ANNOUNCE_RAW) {
           try {
             const res = await fetch(base + '?t=' + Date.now(), { cache: 'no-store' });
             if (res.ok) {
               const text = (await res.text()).trim();
-              if (text && text !== lastAnnounce) {
+              if (text && text !== lastAnnounce && el) {
                 lastAnnounce = text;
-                el.textContent = text;
+                el.textContent = lastAnnounce;
               }
               if (text) return;
             }
           } catch (e) {}
         }
-        if (!lastAnnounce) {
+        if (!lastAnnounce && el) {
           lastAnnounce = 'Welcome to Movlygames!';
           el.textContent = lastAnnounce;
         }
       } finally {
-        announceBusy = false;
+        syncBusy = false;
       }
     }
-    loadAnnouncement().then(() => {
+    syncRepo().then(() => {
       setInterval(() => {
-        if (!document.hidden) loadAnnouncement();
-      }, 100);
+        if (!document.hidden) syncRepo();
+      }, 500);
     });
