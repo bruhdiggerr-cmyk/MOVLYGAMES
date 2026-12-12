@@ -751,14 +751,38 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     
     loadGames();
 
-    const ANNOUNCE_URLS = [
+    const ANNOUNCE_API = [
+      'https://api.github.com/repos/bruhdiggerr-cmyk/MOVLYGAMES/contents/announcements.txt?ref=main',
+      'https://api.github.com/repos/bruhdiggerr-cmyk/MOVLYGAMES/contents/announcements.txt?ref=master'
+    ];
+    const ANNOUNCE_RAW = [
       'https://raw.githubusercontent.com/bruhdiggerr-cmyk/MOVLYGAMES/main/announcements.txt',
       'https://raw.githubusercontent.com/bruhdiggerr-cmyk/MOVLYGAMES/master/announcements.txt'
     ];
+    function decodeB64(b64) {
+      const bin = atob(b64.replace(/\s+/g, ''));
+      const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
     async function loadAnnouncement() {
       const el = document.getElementById('announceText');
       if (!el) return;
-      for (const base of ANNOUNCE_URLS) {
+      for (const url of ANNOUNCE_API) {
+        try {
+          const res = await fetch(url + '&t=' + Date.now(), { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.content) {
+              const text = decodeB64(data.content).trim();
+              if (text) {
+                el.textContent = text;
+                return;
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      for (const base of ANNOUNCE_RAW) {
         try {
           const res = await fetch(base + '?t=' + Date.now(), { cache: 'no-store' });
           if (res.ok) {
