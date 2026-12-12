@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Movlygames</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="typing"></div>
+
+  <section id="home">
+    <div class="home-top">
+      <div class="home-card" id="announceBox">
+        <div class="home-card-label">Announcements</div>
+        <div id="announceText">Loading announcements...</div>
+      </div>
+      <div class="home-card" id="timeCard">
+        <div class="home-card-label">Time Played</div>
+        <div id="timePlayedVal">0m</div>
+        <div id="timePlayedSub">Saved locally</div>
+      </div>
+    </div>
+
+    <div class="home-search-wrap" id="homeSearchWrap">
+      <div class="home-search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input id="homeSearch" type="text" placeholder="Search Movlygames..." autocomplete="off" spellcheck="false">
+        <button id="homeSearchClear" type="button" aria-label="Clear search">&times;</button>
+      </div>
+      <div id="homeSuggestions" role="listbox"></div>
+    </div>
+
+    <div id="continueSec">
+      <div class="sec-head">
+        <h3>Continue Playing</h3>
+        <span id="continueCount"></span>
+      </div>
+      <div id="continueGrid" class="grid"></div>
+      <div id="continueEmpty">No games played yet &mdash; search above or open the Games tab to jump in.</div>
+    </div>
+  </section>
+
+
+  <section id="games">
+    <h2>Games</h2>
+    <div id="searchRow"><input id="search" type="text" placeholder="Search games (press /)" autocomplete="off" spellcheck="false"><button class="pill" id="sortBtn" type="button">A-Z: off</button><button class="pill" id="randBtn" type="button">Random</button><div id="status"></div></div>
+    <div id="rows">
+      <div id="recent" style="display:none"><h3>Recently played</h3><div id="recentGrid" class="grid"></div></div>
+      <div id="mine" style="display:none"><h3>Your favorites</h3><div id="mineGrid" class="grid"></div></div>
+      <div id="favs" style="display:none"><h3>Developer's Favorites</h3><div id="favsGrid" class="grid"></div></div>
+    </div>
+    <h3>All games</h3>
+    <div id="grid" class="grid"></div>
+  </section>
+
+  <div class="sidebar">
+    <button class="nav-btn active" id="homeBtn" type="button" title="Home" aria-label="Home"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path opacity="0.5" d="M13.1061 22H10.8939C7.44737 22 5.72409 22 4.54903 20.9882C3.37396 19.9764 3.13025 18.2827 2.64284 14.8952L2.36407 12.9579C1.98463 10.3208 1.79491 9.00229 2.33537 7.87495C2.87583 6.7476 4.02619 6.06234 6.32691 4.69181L7.71175 3.86687C9.80104 2.62229 10.8457 2 12 2C13.1543 2 14.199 2.62229 16.2882 3.86687L17.6731 4.69181C19.9738 6.06234 21.1242 6.7476 21.6646 7.87495C22.2051 9.00229 22.0154 10.3208 21.6359 12.9579L21.3572 14.8952C20.8697 18.2827 20.626 19.9764 19.451 20.9882C18.2759 22 16.5526 22 13.1061 22Z"/><path d="M8.25 18C8.25 17.5858 8.58579 17.25 9 17.25H15C15.4142 17.25 15.75 17.5858 15.75 18C15.75 18.4142 15.4142 18.75 15 18.75H9C8.58579 18.75 8.25 18.4142 8.25 18Z"/></svg></button>
+    <button class="nav-btn" id="gamesBtn" type="button" title="Games" aria-label="Games"><svg class="icon gamepad" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M40,0c-6.625,0-12.625,2.688-16.969,7.031l-5.172,5.172L6.828,1.172c-1.562-1.562-4.094-1.562-5.656,0s-1.562,4.094,0,5.656  l11.031,11.031l-5.172,5.172C2.688,27.375,0,33.375,0,40c0,13.254,10.746,24,24,24c6.625,0,12.625-2.688,16.969-7.031l16-16  C61.312,36.625,64,30.625,64,24C64,10.746,53.254,0,40,0z M36,40h-4v4c0,2.211-1.789,4-4,4s-4-1.789-4-4v-4h-4c-2.211,0-4-1.789-4-4  s1.789-4,4-4h4v-4c0-2.211,1.789-4,4-4s4,1.789,4,4v4h4c2.211,0,4,1.789,4,4S38.211,40,36,40z M44,24c-2.211,0-4-1.789-4-4  s1.789-4,4-4s4,1.789,4,4S46.211,24,44,24z"/></svg></button>
+    <button class="nav-btn" id="appsBtn" type="button" title="Apps" aria-label="Apps">
+      <svg class="icon apps" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path opacity="0.5" d="M17.5 13C18.1814 13 18.7678 12.9988 19.2443 13.0473C19.7375 13.0974 20.2228 13.209 20.6667 13.5056C20.9943 13.7245 21.2755 14.0057 21.4944 14.3333C21.791 14.7772 21.9026 15.2625 21.9527 15.7557C22.0001 16.2209 22 16.7907 22 17.4514C22 18.0483 22.0132 18.6497 21.9527 19.2443C21.9026 19.7375 21.791 20.2228 21.4944 20.6667C21.2755 20.9943 20.9943 21.2755 20.6667 21.4944C20.2228 21.791 19.7375 21.9026 19.2443 21.9527C18.7791 22.0001 18.2093 22 17.5486 22C16.9517 22 16.3503 22.0132 15.7557 21.9527C15.2625 21.9026 14.7772 21.791 14.3333 21.4944C14.0057 21.2755 13.7245 20.9943 13.5056 20.6667C13.209 20.2228 13.0974 19.7375 13.0473 19.2443C12.9988 18.7678 13 18.1814 13 17.5C13 16.8186 12.9988 16.2322 13.0473 15.7557C13.0974 15.2625 13.209 14.7772 13.5056 14.3333C13.7245 14.0057 14.0057 13.7245 14.3333 13.5056C14.7772 13.209 15.2625 13.0974 15.7557 13.0473C16.2322 12.9988 16.8186 13 17.5 13Z"/>
+        <path opacity="0.5" d="M6.5 13C7.18141 13 7.76776 12.9988 8.24428 13.0473C8.73752 13.0974 9.22279 13.209 9.66671 13.5056C9.99428 13.7245 10.2755 14.0057 10.4944 14.3333C10.791 14.7772 10.9026 15.2625 10.9527 15.7557C11.0001 16.2209 11 16.7907 11 17.4514C11 18.0483 11.0132 18.6497 10.9527 19.2443C10.9026 19.7375 10.791 20.2228 10.4944 20.6667C10.2755 20.9943 9.99428 21.2755 9.66671 21.4944C9.22279 21.791 8.73752 21.9026 8.24428 21.9527C7.77912 22.0001 7.20932 22 6.54857 22C5.95171 22 5.35034 22.0132 4.75572 21.9527C4.26248 21.9026 3.77721 21.791 3.33329 21.4944C3.00572 21.2755 2.72447 20.9943 2.50559 20.6667C2.20898 20.2228 2.09745 19.7375 2.04727 19.2443C1.99879 18.7678 2 18.1814 2 17.5C2 16.8186 1.99879 16.2322 2.04727 15.7557C2.09745 15.2625 2.20898 14.7772 2.50559 14.3333C2.72447 14.0057 3.00572 13.7245 3.33329 13.5056C3.77721 13.209 4.26248 13.0974 4.75572 13.0473C5.23225 12.9988 5.81858 13 6.5 13Z"/>
+        <path opacity="0.5" d="M6.5 2C7.18141 2 7.76776 1.99879 8.24428 2.04727C8.73752 2.09745 9.22279 2.20898 9.66671 2.50559C9.99428 2.72447 10.2755 3.00572 10.4944 3.33329C10.791 3.77721 10.9026 4.26248 10.9527 4.75572C11.0001 5.22089 11 5.79069 11 6.45143C11 7.04829 11.0132 7.64966 10.9527 8.24428C10.9026 8.73752 10.791 9.22279 10.4944 9.66671C10.2755 9.99428 9.99428 10.2755 9.66671 10.4944C9.22279 10.791 8.73752 10.9026 8.24428 10.9527C7.77912 11.0001 7.20932 11 6.54857 11C5.95171 11 5.35034 11.0132 4.75572 10.9527C4.26248 10.9026 3.77721 10.791 3.33329 10.4944C3.00572 10.2755 2.72447 9.99428 2.50559 9.66671C2.20898 9.22279 2.09745 8.73752 2.04727 8.24428C1.99879 7.76776 2 7.18142 2 6.5C2 5.81858 1.99879 5.23225 2.04727 4.75572C2.09745 4.26248 2.20898 3.77721 2.50559 3.33329C2.72447 3.00572 3.00572 2.72447 3.33329 2.50559C3.77721 2.20898 4.26248 2.09745 4.75572 2.04727C5.23225 1.99879 5.81858 2 6.5 2Z"/>
+        <path d="M18.5 3C18.5 2.44772 18.0523 2 17.5 2C16.9477 2 16.5 2.44772 16.5 3V5.5H14C13.4477 5.5 13 5.94772 13 6.5C13 7.05228 13.4477 7.5 14 7.5H16.5V10C16.5 10.5523 16.9477 11 17.5 11C18.0523 11 18.5 10.5523 18.5 10V7.5H21C21.5523 7.5 22 7.05228 22 6.5C22 5.94772 21.5523 5.5 21 5.5H18.5V3Z"/>
+      </svg>
+    </button>
+    <button class="nav-btn" id="settingsBtn" type="button" title="Settings" aria-label="Settings">
+      <svg class="icon settings-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M14.2788 2.15224C13.9085 2 13.439 2 12.5 2C11.561 2 11.0915 2 10.7212 2.15224C10.2274 2.35523 9.83509 2.74458 9.63056 3.23463C9.53719 3.45834 9.50065 3.7185 9.48635 4.09799C9.46534 4.65568 9.17716 5.17189 8.69017 5.45093C8.20318 5.72996 7.60864 5.71954 7.11149 5.45876C6.77318 5.2813 6.52789 5.18262 6.28599 5.15102C5.75609 5.08178 5.22018 5.22429 4.79616 5.5472C4.47814 5.78938 4.24339 6.1929 3.7739 6.99993C3.30441 7.80697 3.06967 8.21048 3.01735 8.60491C2.94758 9.1308 3.09118 9.66266 3.41655 10.0835C3.56506 10.2756 3.77377 10.437 4.0977 10.639C4.57391 10.936 4.88032 11.4419 4.88029 12C4.88026 12.5581 4.57386 13.0639 4.0977 13.3608C3.77372 13.5629 3.56497 13.7244 3.41645 13.9165C3.09108 14.3373 2.94749 14.8691 3.01725 15.395C3.06957 15.7894 3.30432 16.193 3.7738 17C4.24329 17.807 4.47804 18.2106 4.79606 18.4527C5.22008 18.7756 5.75599 18.9181 6.28589 18.8489C6.52778 18.8173 6.77305 18.7186 7.11133 18.5412C7.60852 18.2804 8.2031 18.27 8.69012 18.549C9.17714 18.8281 9.46533 19.3443 9.48635 19.9021C9.50065 20.2815 9.53719 20.5417 9.63056 20.7654C9.83509 21.2554 10.2274 21.6448 10.7212 21.8478C11.0915 22 11.561 22 12.5 22C13.439 22 13.9085 22 14.2788 21.8478C14.7726 21.6448 15.1649 21.2554 15.3694 20.7654C15.4628 20.5417 15.4994 20.2815 15.5137 19.902C15.5347 19.3443 15.8228 18.8281 16.3098 18.549C16.7968 18.2699 17.3914 18.2804 17.8886 18.5412C18.2269 18.7186 18.4721 18.8172 18.714 18.8488C19.2439 18.9181 19.7798 18.7756 20.2038 18.4527C20.5219 18.2105 20.7566 17.807 21.2261 16.9999C21.6956 16.1929 21.9303 15.7894 21.9827 15.395C22.0524 14.8691 21.9088 14.3372 21.5835 13.9164C21.4349 13.7243 21.2262 13.5628 20.9022 13.3608C20.4261 13.0639 20.1197 12.558 20.1197 11.9999C20.1197 11.4418 20.4261 10.9361 20.9022 10.6392C21.2263 10.4371 21.435 10.2757 21.5836 10.0835C21.9089 9.66273 22.0525 9.13087 21.9828 8.60497C21.9304 8.21055 21.6957 7.80703 21.2262 7C20.7567 6.19297 20.522 5.78945 20.2039 5.54727C19.7799 5.22436 19.244 5.08185 18.7141 5.15109C18.4722 5.18269 18.2269 5.28136 17.8887 5.4588C17.3915 5.71959 16.7969 5.73002 16.3099 5.45096C15.8229 5.17191 15.5347 4.65566 15.5136 4.09794C15.4993 3.71848 15.4628 3.45833 15.3694 3.23463C15.1649 2.74458 14.7726 2.35523 14.2788 2.15224ZM12.5 15C14.1695 15 15.5228 13.6569 15.5228 12C15.5228 10.3431 14.1695 9 12.5 9C10.8305 9 9.47716 10.3431 9.47716 12C9.47716 13.6569 10.8305 15 12.5 15Z"/>
+      </svg>
+    </button>
+    <button class="nav-btn" id="creditsBtn" type="button" title="Credits" aria-label="Credits">
+      <svg class="icon heart" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path opacity="0.5" d="M8.10627 18.2468C5.29819 16.0833 2 13.5422 2 9.1371C2 4.27416 7.50016 0.825464 12 5.50063L14 7.49928C14.2929 7.79212 14.7678 7.79203 15.0607 7.49908C15.3535 7.20614 15.3534 6.73127 15.0605 6.43843L13.1285 4.50712C17.3685 1.40309 22 4.67465 22 9.1371C22 13.5422 18.7018 16.0833 15.8937 18.2468C15.6019 18.4717 15.3153 18.6925 15.0383 18.9109C14 19.7294 13 20.5 12 20.5C11 20.5 10 19.7294 8.96173 18.9109C8.68471 18.6925 8.39814 18.4717 8.10627 18.2468Z"/></svg>
+    </button>
+  </div>
+
+  <section id="settings">
+    <h2>Settings</h2>
+    <div class="group"><h3>Theme</h3><p>Pick the colors for the whole site.</p><div class="opts" id="themeOpts"></div></div>
+    <div class="group"><h3>Tab disguise</h3><p>Changes the tab title and icon.</p><div class="opts" id="cloakOpts"></div>
+      <div class="row" id="customRow"><input type="text" id="cTitle" placeholder="Custom tab title"><input type="text" id="cIcon" placeholder="Custom icon URL"><button class="opt" id="cApply" type="button">Apply custom</button></div></div>
+    <div class="group"><h3>Cloaking</h3><p>Extra ways to stay low-key.</p>
+      <div class="opts">
+        <button class="opt" id="blankBtn" type="button">Open in about:blank</button>
+        <button class="opt" id="leaveWarn" type="button">Confirm before closing: off</button>
+        <button class="opt" id="autoBlank" type="button">Auto about:blank: off</button>
+      </div></div>
+    <div class="group"><h3>Panic key</h3><p>Press it anywhere, even inside a game.</p>
+      <div class="row"><input type="text" id="panicKey" maxlength="1" placeholder="key"><button class="opt" id="panicSave" type="button">Save</button><button class="opt" id="panicMode" type="button">Action: redirect</button><button class="opt" id="fakePreview" type="button">Preview fake page</button></div></div>
+    <div class="group"><h3>Interface</h3><p>Cursor and tour.</p>
+      <div class="opts">
+        <button class="opt" id="curToggle" type="button">Custom cursor: on</button>
+        <button class="opt" id="curSize" type="button">Cursor size: medium</button>
+        <button class="opt" id="tourAgain" type="button">Replay tour</button>
+        <button class="opt" id="resetAll" type="button">Reset everything</button>
+      </div></div>
+  </section>
+
+  <section id="credits">
+    <h2>Credits</h2>
+    <div class="person">
+      <span class="pname">m1ntyl1ng</span>
+    </div>
+  </section>
+
+  <section id="apps"><h2>Apps</h2></section>
+
+  <div id="spot"></div>
+
+  <div id="hint">
+    <div id="hintCard">
+      <div id="hintStep"></div>
+      <div id="hintText"></div>
+      <div id="hintBtns">
+        <button id="gotit" class="pill primary" type="button">Next</button>
+        <button id="skipTour" class="pill" type="button">Skip</button>
+      </div>
+    </div>
+    <svg id="hintArrow" viewBox="0 0 84 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path pathLength="1" d="M4 30 C 20 6, 46 4, 76 20"/>
+      <path class="head" pathLength="1" d="M69.7 7.5 L76 20 L62.1 21.7"/>
+    </svg>
+  </div>
+
+  <div id="tour">
+    <div class="card">
+      <p>Want a quick tour first?</p>
+      <button id="tourYes" class="pill primary" type="button">Yes, show me</button>
+      <button id="tourNo" class="pill" type="button">No thanks</button>
+    </div>
+  </div>
+
+  <div id="player">
+    <div id="win">
+      <div id="winbar">
+        <span id="winTitle"></span>
+        <button class="pill" id="fsGame" type="button">Fullscreen</button>
+        <button class="pill" id="blankGame" type="button">About:blank</button>
+        <button class="pill primary" id="closeGame" type="button">Back</button>
+      </div>
+      <div id="frameBox"></div>
+    </div>
+  </div>
+
+  <div id="fake">
+    <div class="fk-bar"><span class="fk-menu">&#9776;</span><span class="fk-logo">Classroom</span></div>
+    <div class="fk-grid">
+      <div class="fk-card"><div class="fk-top" style="background:#1e8e3e"><b>Algebra II</b><span>Period 2</span></div><div class="fk-body">No work due soon</div></div>
+      <div class="fk-card"><div class="fk-top" style="background:#1967d2"><b>English 10</b><span>Period 4</span></div><div class="fk-body">Essay draft due Friday</div></div>
+      <div class="fk-card"><div class="fk-top" style="background:#e37400"><b>World History</b><span>Period 5</span></div><div class="fk-body">No work due soon</div></div>
+      <div class="fk-card"><div class="fk-top" style="background:#a142f4"><b>Biology</b><span>Period 6</span></div><div class="fk-body">Lab report due Monday</div></div>
+    </div>
+  </div>
+
+  <img id="cursor" alt="">
+
+  <script src="app.js"></script>
+</body>
+</html>
