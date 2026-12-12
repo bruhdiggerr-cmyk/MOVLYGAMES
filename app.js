@@ -431,34 +431,19 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     };
     skipTour.onclick = endTour;
 
-    let SIZE = 56; const HOTSPOT_X = 0.5, HOTSPOT_Y = 0.0;
-    const SRC = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7nIImnMYNMspfwY-lL3eDeJrKey14tHBLkJjpn9lVNw&s=10";
+    let SIZE = 42; const HOTSPOT_X = 0.08, HOTSPOT_Y = 0.04;
     const c = document.getElementById('cursor');
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      try {
-        const cv = document.createElement('canvas');
-        cv.width = img.naturalWidth; cv.height = img.naturalHeight;
-        const ctx = cv.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        const d = ctx.getImageData(0, 0, cv.width, cv.height), p = d.data, bg = [p[0], p[1], p[2]], tol = 60;
-        for (let i = 0; i < p.length; i += 4) {
-          if (Math.abs(p[i]-bg[0]) + Math.abs(p[i+1]-bg[1]) + Math.abs(p[i+2]-bg[2]) < tol) p[i+3] = 0;
-        }
-        ctx.putImageData(d, 0, 0);
-        c.src = cv.toDataURL();
-      } catch (e) { c.src = SRC; c.style.mixBlendMode = 'multiply'; }
-    };
-    img.onerror = () => { c.src = SRC; c.style.mixBlendMode = 'multiply'; };
-    img.src = SRC;
+    const INTERACTIVE_SEL = 'a, button, input, .game, .sug-item, .opt, .theme, .tile';
 
     document.addEventListener('mousemove', e => {
       if (document.body.classList.contains('playing')) return;
       c.style.display = 'block';
-      c.style.transform = `translate(${e.clientX - SIZE*HOTSPOT_X}px, ${e.clientY - SIZE*HOTSPOT_Y}px)`;
+      c.style.transform = `translate(${e.clientX - SIZE * HOTSPOT_X}px, ${e.clientY - SIZE * HOTSPOT_Y}px)${c.classList.contains('down') ? ' scale(0.9)' : c.classList.contains('hover') ? ' scale(1.08)' : ''}`;
+      c.classList.toggle('hover', !!(e.target && e.target.closest && e.target.closest(INTERACTIVE_SEL)));
     });
-    document.addEventListener('mouseleave', () => c.style.display = 'none');
+    document.addEventListener('mousedown', () => c.classList.add('down'));
+    document.addEventListener('mouseup', () => c.classList.remove('down'));
+    document.addEventListener('mouseleave', () => { c.style.display = 'none'; c.classList.remove('down', 'hover'); });
 
     function panicHandler(e) {
       if (e.target && e.target.tagName === 'INPUT') return;
@@ -521,7 +506,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     }
     curBtn.onclick = () => { LS.set('cursorOff', curOn() ? '1' : '0'); applyCursor(); };
     applyCursor();
-    const SIZES = [['small', 40], ['medium', 56], ['large', 72]];
+    const SIZES = [['small', 32], ['medium', 42], ['large', 54]];
     const sizeBtn = document.getElementById('curSize');
     function applySize() {
       const cur = SIZES.find(x => x[0] === LS.get('csize', 'medium')) || SIZES[1];
