@@ -46,7 +46,8 @@
   .card p { margin: 0 0 20px; font-size: 20px; font-weight: 500; }
   .card button + button { margin-left: 8px; }
 
-  #cursor { position: fixed; top: 0; left: 0; width: 56px; height: 56px; pointer-events: none; z-index: 9999; display: none; }
+  #cursor { position: fixed; top: 0; left: 0; width: 42px; height: 42px; pointer-events: none; z-index: 9999; display: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4)); transition: width 0.1s ease, height 0.1s ease; }
+  #cursor.hover { filter: drop-shadow(0 3px 6px rgba(0,0,0,0.55)) brightness(1.08); }
   *, a, button { cursor: none !important; }
   #games { position: fixed; top: 84px; left: 28px; right: 120px; bottom: 20px; overflow-y: auto; display: none; }
   body.view-games #games { display: block; }
