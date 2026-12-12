@@ -431,19 +431,42 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     };
     skipTour.onclick = endTour;
 
-    let SIZE = 42; const HOTSPOT_X = 0.08, HOTSPOT_Y = 0.04;
+    let SIZE = 28; const HOTSPOT_X = 0.16, HOTSPOT_Y = 0.11;
     const c = document.getElementById('cursor');
+    const ring = document.getElementById('cursorRing');
     const INTERACTIVE_SEL = 'a, button, input, .game, .sug-item, .opt, .theme, .tile';
+    let mx = -100, my = -100, rx = -100, ry = -100, rafId = 0;
+
+    function tickRing() {
+      rx += (mx - rx) * 0.22;
+      ry += (my - ry) * 0.22;
+      const rw = ring.offsetWidth || 32;
+      ring.style.transform = `translate(${rx - rw / 2}px, ${ry - rw / 2}px)`;
+      if (Math.abs(mx - rx) > 0.2 || Math.abs(my - ry) > 0.2) {
+        rafId = requestAnimationFrame(tickRing);
+      } else {
+        rafId = 0;
+      }
+    }
 
     document.addEventListener('mousemove', e => {
       if (document.body.classList.contains('playing')) return;
+      mx = e.clientX; my = e.clientY;
+      if (rx < 0) { rx = mx; ry = my; }
       c.style.display = 'block';
-      c.style.transform = `translate(${e.clientX - SIZE * HOTSPOT_X}px, ${e.clientY - SIZE * HOTSPOT_Y}px)${c.classList.contains('down') ? ' scale(0.9)' : c.classList.contains('hover') ? ' scale(1.08)' : ''}`;
-      c.classList.toggle('hover', !!(e.target && e.target.closest && e.target.closest(INTERACTIVE_SEL)));
+      ring.style.display = 'block';
+      const isHover = !!(e.target && e.target.closest && e.target.closest(INTERACTIVE_SEL));
+      c.classList.toggle('hover', isHover);
+      ring.classList.toggle('hover', isHover);
+      c.style.transform = `translate(${mx - SIZE * HOTSPOT_X}px, ${my - SIZE * HOTSPOT_Y}px)${c.classList.contains('down') ? ' scale(0.88)' : ''}`;
+      if (!rafId) rafId = requestAnimationFrame(tickRing);
     });
-    document.addEventListener('mousedown', () => c.classList.add('down'));
-    document.addEventListener('mouseup', () => c.classList.remove('down'));
-    document.addEventListener('mouseleave', () => { c.style.display = 'none'; c.classList.remove('down', 'hover'); });
+    document.addEventListener('mousedown', () => { c.classList.add('down'); ring.classList.add('down'); });
+    document.addEventListener('mouseup', () => { c.classList.remove('down'); ring.classList.remove('down'); });
+    document.addEventListener('mouseleave', () => {
+      c.style.display = 'none'; ring.style.display = 'none';
+      c.classList.remove('down', 'hover'); ring.classList.remove('down', 'hover');
+    });
 
     function panicHandler(e) {
       if (e.target && e.target.tagName === 'INPUT') return;
@@ -506,7 +529,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     }
     curBtn.onclick = () => { LS.set('cursorOff', curOn() ? '1' : '0'); applyCursor(); };
     applyCursor();
-    const SIZES = [['small', 32], ['medium', 42], ['large', 54]];
+    const SIZES = [['small', 22], ['medium', 28], ['large', 36]];
     const sizeBtn = document.getElementById('curSize');
     function applySize() {
       const cur = SIZES.find(x => x[0] === LS.get('csize', 'medium')) || SIZES[1];
