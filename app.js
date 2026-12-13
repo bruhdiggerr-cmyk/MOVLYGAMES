@@ -150,6 +150,60 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       frameBox.replaceChildren();
       player.append(ov);
     }
+
+    const lowSpec = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+    const LAG_FPS = lowSpec ? 30 : 20, LAG_STRIKES = 5, LAG_GRACE_MS = 5000;
+    function applyLite(on) { document.body.classList.toggle('lite', !!on); }
+    applyLite(LS.get('lite', '0') === '1');
+    toggleBtn('liteToggle', 'lite', 'Performance mode', applyLite);
+    function showPerfToast() {
+      if (document.getElementById('perfToast')) return;
+      const t = document.createElement('div');
+      t.id = 'perfToast';
+      t.className = 'card';
+      const p = document.createElement('p');
+      p.textContent = 'Looks like your device is lagging. Want Movlygames to optimize things for a smoother experience?';
+      const yes = document.createElement('button');
+      yes.className = 'pill primary'; yes.type = 'button'; yes.textContent = 'Yes, optimize';
+      const no = document.createElement('button');
+      no.className = 'pill'; no.type = 'button'; no.textContent = 'No thanks';
+      const done = on => {
+        LS.set('perfAsked', '1');
+        if (on) {
+          LS.set('lite', '1');
+          applyLite(true);
+          const b = document.getElementById('liteToggle');
+          if (b) { b.textContent = 'Performance mode: on'; b.classList.add('on'); }
+        }
+        t.classList.add('out');
+        setTimeout(() => t.remove(), 250);
+      };
+      yes.onclick = () => done(true);
+      no.onclick = () => done(false);
+      t.append(p, yes, no);
+      document.body.appendChild(t);
+    }
+    if (LS.get('perfAsked', '0') !== '1' && LS.get('lite', '0') !== '1') {
+      const t0 = performance.now();
+      let ws = t0, fr = 0, bad = 0;
+      const lagLoop = now => {
+        if (LS.get('perfAsked', '0') === '1') return;
+        if (document.hidden) { ws = now; fr = 0; bad = 0; }
+        else {
+          fr++;
+          if (now - ws >= 1000) {
+            const fps = fr * 1000 / (now - ws);
+            ws = now; fr = 0;
+            if (now - t0 > LAG_GRACE_MS) {
+              bad = fps < LAG_FPS ? bad + 1 : 0;
+              if (bad >= LAG_STRIKES) { showPerfToast(); return; }
+            }
+          }
+        }
+        requestAnimationFrame(lagLoop);
+      };
+      requestAnimationFrame(lagLoop);
+    }
     function showError(g) {
       current = null;
       const d = document.createElement('div');
