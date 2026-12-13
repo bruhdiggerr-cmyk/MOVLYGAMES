@@ -1,4 +1,5 @@
-:root { --bg:#141e1f; --panel:#1c2a2b; --accent:#0d7b57; --text:#e6e6e6; --line:#34494a; --thumb:#223436; --on-accent:#e6e6e6; }
+:root { --bg:#121212; --panel:#1d1d1d; --accent:#9ca3af; --text:#ececec; --line:#3a3a3a; --thumb:#2a2a2a; --on-accent:#111; }
+html[data-theme="teal"] { --bg:#141e1f; --panel:#1c2a2b; --accent:#0d7b57; --text:#e6e6e6; --line:#34494a; --thumb:#223436; --on-accent:#e6e6e6; }
 html[data-theme="movly"] { --bg:#eefcff; --panel:#ffffff; --accent:#00bcd4; --text:#0b3a42; --line:#bfeaf0; --thumb:#d9f4f8; --on-accent:#ffffff; }
 html[data-theme="obsidian"] { --bg:#07050b; --panel:#140d22; --accent:#6d28d9; --text:#e9e3f5; --line:#2d1f4a; --thumb:#1d1433; --on-accent:#ffffff; }
 html[data-theme="ocean"] { --bg:#0b1626; --panel:#122238; --accent:#2f80ed; --text:#e4eefc; --line:#1e3556; --thumb:#192d4a; --on-accent:#fff; }
@@ -27,9 +28,10 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 .nav-btn:active { transform: scale(0.95); }
 .nav-btn.active { color: var(--text); }
 .nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+a.nav-btn { display: block; text-decoration: none; }
 .icon { width: 44px; height: 44px; display: block; }
 .icon.gamepad { width: 36px; height: 36px; margin: 4px 0; }
-.icon.settings-icon, .icon.heart, .icon.apps { width: 38px; height: 38px; margin: 3px 0; }
+.icon.settings-icon, .icon.heart, .icon.apps, .icon.discord { width: 38px; height: 38px; margin: 3px 0; }
 
 button.pill { font: inherit; font-size: 15px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 20px; }
 button.pill:hover { border-color: var(--accent); }
@@ -186,12 +188,21 @@ body.lite #spot { box-shadow: 0 0 0 100vmax rgba(8,14,15,0.7) !important; }
 body.lite #cursorRing { display: none !important; }
 body.lite #hintArrow path { stroke-dashoffset: 0; }
 
+
+.logs-card { width: min(520px, 92vw); max-width: 92vw; max-height: 80vh; display: flex; flex-direction: column; text-align: left; border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+.logs-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 20px; font-weight: 600; }
+.logs-list { overflow-y: auto; font-size: 14px; opacity: 0.95; }
+.log-item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.log-item:last-child { border-bottom: none; }
+.log-msg { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.log-meta { font-size: 12px; opacity: 0.6; margin-top: 2px; }
+
 @media (max-width: 720px) {
   .home-top { grid-template-columns: 1fr; }
   #typing { font-size: 22px; left: 16px; top: 18px; }
   .sidebar { top: auto; bottom: 10px; right: 50%; transform: translateX(50%); width: auto; height: 64px; flex-direction: row; justify-content: center; gap: 18px; padding: 0 26px; border-radius: 32px; }
   .icon { width: 32px; height: 32px; }
-  .icon.gamepad, .icon.settings-icon, .icon.heart, .icon.apps { width: 28px; height: 28px; margin: 0; }
+  .icon.gamepad, .icon.settings-icon, .icon.heart, .icon.apps, .icon.discord { width: 28px; height: 28px; margin: 0; }
   #home, #games, #settings, #credits { top: 70px; left: 14px; right: 14px; bottom: 88px; }
   #apps { top: 70px; left: 14px; }
   #win { width: 96vw; height: 80vh; }
