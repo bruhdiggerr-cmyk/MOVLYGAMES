@@ -176,7 +176,7 @@ body.fake #fake { display: block; }
 .fk-body { padding: 16px; font-size: 13px; color: #5f6368; }
 
 
-#perfToast { position: fixed; right: 110px; bottom: 24px; z-index: 7000; width: 340px; max-width: calc(100vw - 32px); box-shadow: 0 12px 40px rgba(0,0,0,0.45); border: 1px solid var(--line); animation: toastIn 0.3s ease-out; }
+#perfToast { position: fixed; right: 110px; bottom: 24px; z-index: 9500; pointer-events: auto; width: 340px; max-width: calc(100vw - 32px); box-shadow: 0 12px 40px rgba(0,0,0,0.45); border: 1px solid var(--line); animation: toastIn 0.3s ease-out; }
 #perfToast.out { opacity: 0; transform: translateY(10px); transition: opacity 0.2s ease, transform 0.2s ease; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (max-width: 720px) { #perfToast { right: 16px; bottom: 90px; } }
