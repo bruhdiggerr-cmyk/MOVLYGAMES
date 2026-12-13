@@ -211,7 +211,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     const LOG_TTL = 5 * 60 * 1000;
     async function fetchLogs() {
       let cached = null;
-      try { cached = JSON.parse(LS.get('logsCache', 'null')); } catch (e) {}
+      try { cached = JSON.parse(LS.get('logsCache2', 'null')); } catch (e) {}
       if (cached && Date.now() - cached.t < LOG_TTL) return cached.data;
       try {
         const res = await fetch(LOG_API, { headers: { Accept: 'application/vnd.github+json' } });
@@ -219,15 +219,25 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
         const raw = await res.json();
         const data = raw.map(x => ({
           user: (x.author && x.author.login) || (x.commit.author && x.commit.author.name) || 'unknown',
+          avatar: (x.author && x.author.avatar_url) ? x.author.avatar_url + (x.author.avatar_url.includes('?') ? '&' : '?') + 's=80' : '',
           msg: String(x.commit.message || '').split('\n')[0].trim() || '(no summary)',
           date: x.commit.author && x.commit.author.date
         }));
-        LS.set('logsCache', JSON.stringify({ t: Date.now(), data }));
+        LS.set('logsCache2', JSON.stringify({ t: Date.now(), data }));
         return data;
       } catch (e) {
         if (cached) return cached.data;
         throw e;
       }
+    }
+    function timeAgo(iso) {
+      const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+      if (sec < 60) return 'just now';
+      const u = [[60, 'min', 60], [3600, 'hour', 24], [86400, 'day', 30], [2592000, 'month', 12]];
+      if (sec < 3600) return Math.floor(sec / 60) + ' min ago';
+      if (sec < 86400) { const n = Math.floor(sec / 3600); return n + ' hour' + (n > 1 ? 's' : '') + ' ago'; }
+      if (sec < 2592000) { const n = Math.floor(sec / 86400); return n + ' day' + (n > 1 ? 's' : '') + ' ago'; }
+      return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
     }
     function closeLogs() {
       const o = document.getElementById('logsOv');
@@ -265,14 +275,31 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
         data.forEach(d => {
           const it = document.createElement('div');
           it.className = 'log-item';
+          const av = document.createElement('div');
+          av.className = 'log-av';
+          const initial = document.createElement('span');
+          initial.textContent = (d.user[0] || '?').toUpperCase();
+          av.appendChild(initial);
+          if (d.avatar) {
+            const img = document.createElement('img');
+            img.alt = '';
+            img.loading = 'lazy';
+            img.referrerPolicy = 'no-referrer';
+            img.onload = () => { initial.remove(); av.appendChild(img); };
+            img.src = d.avatar;
+          }
+          const body = document.createElement('div');
+          body.className = 'log-body';
           const m = document.createElement('div');
           m.className = 'log-msg';
           m.textContent = d.msg;
           const meta = document.createElement('div');
           meta.className = 'log-meta';
-          const when = d.date ? new Date(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-          meta.textContent = 'by ' + d.user + (when ? ' \u2022 ' + when : '');
-          it.append(m, meta);
+          const who = document.createElement('b');
+          who.textContent = d.user;
+          meta.append(who, document.createTextNode(d.date ? ' \u2022 ' + timeAgo(d.date) : ''));
+          body.append(m, meta);
+          it.append(av, body);
           list.appendChild(it);
         });
       } catch (e) {
