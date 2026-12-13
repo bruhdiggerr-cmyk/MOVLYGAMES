@@ -129,14 +129,10 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     document.getElementById('blankGame').onclick = () => {
       if (!current) return;
       const w = window.open('about:blank', '_blank');
-      if (!w) return;
-      w.document.title = document.title;
-      w.document.body.style.cssText = 'margin:0;background:#000';
+      if (!w) { alert('Your browser blocked the pop-up. Allow pop-ups for this site, then try again.'); return; }
       const f = w.document.createElement('iframe');
-      f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
-      f.allow = 'fullscreen; autoplay; gamepad';
       f.srcdoc = current.doc;
-      w.document.body.appendChild(f);
+      blankShell(w, f);
       document.getElementById('closeGame').click();
     };
 
@@ -321,18 +317,41 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     applyTheme(LS.get('theme', 'teal'));
     applyCloak(LS.get('cloak', 'none'));
 
-    function openBlank() {
-      const w = window.open('about:blank', '_blank');
-      if (!w) return;
-      const f = w.document.createElement('iframe');
-      f.src = location.href;
-      f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
-      w.document.title = document.title;
-      w.document.body.style.margin = '0';
-      w.document.body.appendChild(f);
-      location.replace('https://classroom.google.com');
+    function goAway() {
+      const url = 'https://classroom.google.com';
+      try { window.top.location.href = url; } catch (e) { location.href = url; }
     }
-    document.getElementById('blankBtn').onclick = openBlank;
+    function blankShell(w, frame) {
+      const d = w.document;
+      d.title = document.title;
+      const ic = document.querySelector('link[rel~="icon"]');
+      if (ic && ic.href) {
+        const l = d.createElement('link');
+        l.rel = 'icon';
+        l.href = ic.href;
+        d.head.appendChild(l);
+      }
+      d.documentElement.style.cssText = 'margin:0;height:100%;background:#000';
+      d.body.style.cssText = 'margin:0;height:100%;background:#000;overflow:hidden';
+      frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
+      frame.allow = 'fullscreen; autoplay; gamepad';
+      frame.setAttribute('allowfullscreen', '');
+      d.body.appendChild(frame);
+    }
+    function openBlank(silent) {
+      const w = window.open('about:blank', '_blank');
+      if (!w) {
+        if (!silent) alert('Your browser blocked the pop-up. Allow pop-ups for this site, then try again.');
+        return false;
+      }
+      const f = w.document.createElement('iframe');
+      f.src = location.href.split('#')[0];
+      blankShell(w, f);
+      window.removeEventListener('beforeunload', leaveHandler);
+      location.replace('https://classroom.google.com');
+      return true;
+    }
+    document.getElementById('blankBtn').onclick = () => openBlank(false);
     const leaveBtn = document.getElementById('leaveWarn');
     let leaveOn = LS.get('leave', '0') === '1';
     const leaveHandler = e => { e.preventDefault(); e.returnValue = ''; };
@@ -475,7 +494,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       if (e.target && e.target.tagName === 'INPUT') return;
       if (e.key !== panicKey) return;
       if (LS.get('panicMode', 'redirect') === 'fake') document.body.classList.toggle('fake');
-      else location.href = 'https://classroom.google.com';
+      else goAway();
     }
     document.addEventListener('keydown', panicHandler);
     document.addEventListener('keydown', e => {
@@ -503,9 +522,14 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       return () => on;
     }
     const autoBlankOn = toggleBtn('autoBlank', 'autoblank', 'Auto about:blank');
-    if (autoBlankOn() && window.top === window) {
-      const once = () => { document.removeEventListener('pointerdown', once); document.removeEventListener('keydown', once); openBlank(); };
-      document.addEventListener('pointerdown', once);
+    if (autoBlankOn() && window.top === window && !window.opener) {
+      const once = () => {
+        if (openBlank(true)) {
+          document.removeEventListener('click', once);
+          document.removeEventListener('keydown', once);
+        }
+      };
+      document.addEventListener('click', once);
       document.addEventListener('keydown', once);
     }
     const panicModeBtn = document.getElementById('panicMode');
