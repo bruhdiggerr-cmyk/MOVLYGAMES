@@ -2,10 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Movlygames</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230d7b57'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <div id="typing"></div>
@@ -29,7 +32,7 @@
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input id="homeSearch" type="text" placeholder="Search Movlygames..." autocomplete="off" spellcheck="false">
+        <input id="homeSearch" type="text" placeholder="Search Movlygames..." autocomplete="off" spellcheck="false" aria-label="Search Movlygames">
         <button id="homeSearchClear" type="button" aria-label="Clear search">&times;</button>
       </div>
       <div id="homeSuggestions" role="listbox"></div>
@@ -45,10 +48,9 @@
     </div>
   </section>
 
-
   <section id="games">
     <h2>Games</h2>
-    <div id="searchRow"><input id="search" type="text" placeholder="Search games (press /)" autocomplete="off" spellcheck="false"><button class="pill" id="sortBtn" type="button">A-Z: off</button><button class="pill" id="randBtn" type="button">Random</button><div id="status"></div></div>
+    <div id="searchRow"><input id="search" type="text" placeholder="Search games (press /)" autocomplete="off" spellcheck="false" aria-label="Search games"><button class="pill" id="sortBtn" type="button">A-Z: off</button><button class="pill" id="randBtn" type="button">Random</button><div id="status" aria-live="polite"></div></div>
     <div id="rows">
       <div id="recent" style="display:none"><h3>Recently played</h3><div id="recentGrid" class="grid"></div></div>
       <div id="mine" style="display:none"><h3>Your favorites</h3><div id="mineGrid" class="grid"></div></div>
@@ -83,7 +85,7 @@
     <h2>Settings</h2>
     <div class="group"><h3>Theme</h3><p>Pick the colors for the whole site.</p><div class="opts" id="themeOpts"></div></div>
     <div class="group"><h3>Tab disguise</h3><p>Changes the tab title and icon.</p><div class="opts" id="cloakOpts"></div>
-      <div class="row" id="customRow"><input type="text" id="cTitle" placeholder="Custom tab title"><input type="text" id="cIcon" placeholder="Custom icon URL"><button class="opt" id="cApply" type="button">Apply custom</button></div></div>
+      <div class="row" id="customRow"><input type="text" id="cTitle" placeholder="Custom tab title" aria-label="Custom tab title"><input type="text" id="cIcon" placeholder="Custom icon URL" aria-label="Custom icon URL"><button class="opt" id="cApply" type="button">Apply custom</button></div></div>
     <div class="group"><h3>Cloaking</h3><p>Extra ways to stay low-key.</p>
       <div class="opts">
         <button class="opt" id="blankBtn" type="button">Open in about:blank</button>
@@ -91,7 +93,7 @@
         <button class="opt" id="autoBlank" type="button">Auto about:blank: off</button>
       </div></div>
     <div class="group"><h3>Panic key</h3><p>Press it anywhere, even inside a game.</p>
-      <div class="row"><input type="text" id="panicKey" maxlength="1" placeholder="key"><button class="opt" id="panicSave" type="button">Save</button><button class="opt" id="panicMode" type="button">Action: redirect</button><button class="opt" id="fakePreview" type="button">Preview fake page</button></div></div>
+      <div class="row"><input type="text" id="panicKey" maxlength="1" placeholder="key" aria-label="Panic key"><button class="opt" id="panicSave" type="button">Save</button><button class="opt" id="panicMode" type="button">Action: redirect</button><button class="opt" id="fakePreview" type="button">Preview fake page</button></div></div>
     <div class="group"><h3>Interface</h3><p>Cursor and tour.</p>
       <div class="opts">
         <button class="opt" id="curToggle" type="button">Custom cursor: on</button>
@@ -157,8 +159,8 @@
     </div>
   </div>
 
-  <img id="cursor" alt="">
+  <img id="cursor" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 2l7 19 3-8 8-3z' fill='%23fff' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E">
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
