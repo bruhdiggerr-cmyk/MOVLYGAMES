@@ -161,6 +161,8 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       const t = document.createElement('div');
       t.id = 'perfToast';
       t.className = 'card';
+      const narrow = window.matchMedia('(max-width: 720px)').matches;
+      t.style.cssText = 'position:fixed;z-index:9500;pointer-events:auto;width:340px;max-width:calc(100vw - 32px);right:' + (narrow ? '16px' : '110px') + ';bottom:' + (narrow ? '90px' : '24px') + ';';
       const p = document.createElement('p');
       p.textContent = 'Looks like your device is lagging. Want Movlygames to optimize things for a smoother experience?';
       const yes = document.createElement('button');
