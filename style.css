@@ -12,7 +12,7 @@ html[data-theme="snow"] { --bg:#f3f4f6; --panel:#ffffff; --accent:#4f46e5; --tex
 
 * { box-sizing: border-box; }
 *, a, button { cursor: none !important; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: "Poppins", system-ui, sans-serif; overflow: hidden; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font, "Poppins", system-ui, sans-serif); overflow: hidden; }
 ::selection { background: var(--accent); color: var(--on-accent); }
 * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
@@ -157,6 +157,8 @@ body.view-games #home, body.view-apps #home, body.view-settings #home, body.view
 #settings #cTitle { width: 190px; text-align: left; }
 #settings #cIcon { width: 260px; text-align: left; }
 #settings #cTitle, #settings #cIcon { max-width: 100%; }
+
+.font-aa { font-size: 26px; line-height: 1.2; height: 44px; display: flex; align-items: center; }
 
 .person { display: inline-flex; align-items: center; gap: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 22px; }
 .pfp { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; display: block; background: var(--thumb); }
