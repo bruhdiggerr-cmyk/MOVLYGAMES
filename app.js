@@ -71,6 +71,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
 
     let current = null;
     async function openGame(g) {
+      const old = document.getElementById('fpsErr'); if (old) old.remove();
       for (const u of gnCandidates(g.file)) {
         try {
           const res = await fetch(u);
@@ -91,11 +92,63 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
           document.body.classList.add('playing');
           c.style.display = 'none';
           startPlayTimer(g.title);
+          startFpsWatch(g);
           pushRecent(g.title);
           return;
         } catch (e) {}
       }
       showError(g);
+    }
+
+    const FPS_MIN = 5, FPS_GRACE_MS = 6000, FPS_STRIKES = 3;
+    let fpsRaf = null;
+    function stopFpsWatch() {
+      if (fpsRaf) cancelAnimationFrame(fpsRaf);
+      fpsRaf = null;
+    }
+    function startFpsWatch(g) {
+      stopFpsWatch();
+      const startedAt = performance.now();
+      let winStart = startedAt, frames = 0, strikes = 0;
+      const loop = now => {
+        if (!player.classList.contains('show')) { fpsRaf = null; return; }
+        if (document.hidden) {
+          winStart = now; frames = 0; strikes = 0;
+        } else {
+          frames++;
+          if (now - winStart >= 1000) {
+            const fps = frames * 1000 / (now - winStart);
+            winStart = now; frames = 0;
+            if (now - startedAt > FPS_GRACE_MS) {
+              strikes = fps < FPS_MIN ? strikes + 1 : 0;
+              if (strikes >= FPS_STRIKES) { fpsRaf = null; fpsCrash(g); return; }
+            }
+          }
+        }
+        fpsRaf = requestAnimationFrame(loop);
+      };
+      fpsRaf = requestAnimationFrame(loop);
+    }
+    function fpsCrash(g) {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      stopPlayTimer();
+      current = null;
+      const ov = document.createElement('div');
+      ov.id = 'fpsErr';
+      const card = document.createElement('div');
+      card.className = 'card';
+      const p = document.createElement('p');
+      p.textContent = "uh oh we've ran into an error running your game! try again later";
+      const r = document.createElement('button');
+      r.className = 'pill primary'; r.type = 'button'; r.textContent = 'Try again';
+      r.onclick = () => openGame(g);
+      const bk = document.createElement('button');
+      bk.className = 'pill'; bk.type = 'button'; bk.textContent = 'Back';
+      bk.onclick = () => document.getElementById('closeGame').click();
+      card.append(p, r, bk);
+      ov.append(card);
+      frameBox.replaceChildren();
+      player.append(ov);
     }
     function showError(g) {
       current = null;
@@ -115,6 +168,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     }
     const frameBox = document.getElementById('frameBox');
     document.getElementById('closeGame').onclick = () => {
+      const old = document.getElementById('fpsErr'); if (old) old.remove();
       stopPlayTimer();
       if (document.fullscreenElement) document.exitFullscreen();
       player.classList.remove('show');
@@ -621,6 +675,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       }, 1000);
     }
     function stopPlayTimer() {
+      stopFpsWatch();
       if (playInterval) {
         clearInterval(playInterval);
         playInterval = null;
