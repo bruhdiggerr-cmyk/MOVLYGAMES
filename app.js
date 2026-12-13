@@ -1,6 +1,6 @@
 const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } },
                  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
-    const phrases = ["welcome to movlygames!", "huge game libary", "better then nexora", "very fast"];
+    const phrases = ["welcome to movlygames!", "huge game library", "better than nexora", "very fast"];
     const typingEl = document.getElementById('typing');
     let pi = 0, ci = 0, deleting = false;
     function tick() {
@@ -282,6 +282,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     function setIcon(href) {
       let l = document.querySelector('link[rel~="icon"]');
       if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
+      l.dataset.cloak = '1';
       l.href = href;
     }
     function applyCloak(id) {
@@ -289,7 +290,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       if (c.id === 'custom') { document.title = LS.get('cTitle', '') || origTitle; if (LS.get('cIcon', '')) setIcon(LS.get('cIcon', '')); }
       else document.title = c.title || origTitle;
       if (c.domain) setIcon(LOGOS[c.id] ? LOGO(LOGOS[c.id]) : fav(c.domain));
-      else { const l = document.querySelector('link[rel~="icon"]'); if (l) l.remove(); }
+      else { const l = document.querySelector('link[rel~="icon"]'); if (l && l.dataset.cloak) l.remove(); }
       LS.set('cloak', c.id);
       document.querySelectorAll('#cloakOpts .tile').forEach(b => b.classList.toggle('on', b.dataset.id === c.id));
     }
@@ -761,140 +762,44 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     
     loadGames();
 
-    const REPO_API = 'https://api.github.com/repos/bruhdiggerr-cmyk/MOVLYGAMES/contents/';
-    const ANNOUNCE_RAW = [
-      'https://raw.githubusercontent.com/bruhdiggerr-cmyk/MOVLYGAMES/main/announcements.txt',
-      'https://raw.githubusercontent.com/bruhdiggerr-cmyk/MOVLYGAMES/master/announcements.txt'
-    ];
-    function decodeB64(b64) {
-      const bin = atob(b64.replace(/\s+/g, ''));
-      const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
-      return new TextDecoder().decode(bytes);
+    const RAW = 'https://raw.githubusercontent.com/bruhdiggerr-cmyk/MOVLYGAMES/main/';
+    const announceEl = document.getElementById('announceText');
+    const seen = {};
+
+    async function getRaw(name) {
+      try {
+        const res = await fetch(RAW + name + '?t=' + Date.now(), { cache: 'no-store' });
+        return res.ok ? await res.text() : null;
+      } catch (e) { return null; }
     }
-    async function fetchRepoFile(name, branch) {
-      const res = await fetch(REPO_API + name + '?ref=' + branch, { cache: 'no-cache' });
-      if (!res.ok) return null;
-      const data = await res.json();
-      return data && data.content ? decodeB64(data.content) : null;
-    }
-    function applyLiveCss(cssText) {
+
+    function applyLiveCss(css) {
       let s = document.getElementById('liveStyle');
-      if (!s) {
-        s = document.createElement('style');
-        s.id = 'liveStyle';
-        document.head.appendChild(s);
-      }
-      s.textContent = cssText;
+      if (!s) { s = document.createElement('style'); s.id = 'liveStyle'; document.head.appendChild(s); }
+      s.textContent = css;
       document.querySelectorAll('link[rel="stylesheet"]').forEach(l => {
         if ((l.getAttribute('href') || '').includes('style.css')) l.disabled = true;
       });
     }
-    async function applyLivePage(branch) {
-      const [htmlText, cssText, jsText] = await Promise.all([
-        fetchRepoFile('index.html', branch),
-        fetchRepoFile('style.css', branch),
-        fetchRepoFile('app.js', branch)
-      ]);
-      if (!htmlText) return;
-      let out = htmlText;
-      if (cssText) {
-        out = out.replace(/<link[^>]*href=["']style\.css["'][^>]*>/i, '<style>' + cssText + '</style>');
-      }
-      if (jsText) {
-        out = out.replace(/<script[^>]*src=["']app\.js["'][^>]*><\/script>/i, () => '<script>' + jsText + '<\/script>');
-      }
-      document.open();
-      document.write(out);
-      document.close();
-    }
-    let syncBusy = false;
-    let lastAnnounce = '';
-    let repoBranch = 'main';
-    let knownShas = null;
+
     async function syncRepo() {
-      if (syncBusy) return;
-      syncBusy = true;
-      const el = document.getElementById('announceText');
-      try {
-        let files = null;
-        for (const br of [repoBranch, repoBranch === 'main' ? 'master' : 'main']) {
-          try {
-            const res = await fetch(REPO_API + '?ref=' + br, { cache: 'no-cache' });
-            if (res.ok) {
-              const list = await res.json();
-              if (Array.isArray(list)) {
-                repoBranch = br;
-                files = new Map(list.map(f => [f.name, f.sha]));
-                break;
-              }
-            }
-          } catch (e) {}
+      const [css, ann, html] = await Promise.all([
+        getRaw('style.css'), getRaw('announcements.txt'), getRaw('index.html')
+      ]);
+      if (css && css !== seen.css) {
+        if (seen.css !== undefined) applyLiveCss(css);
+        seen.css = css;
+      }
+      if (ann && ann.trim() && ann !== seen.ann) {
+        seen.ann = ann;
+        if (announceEl) announceEl.textContent = ann.trim();
+      }
+      if (html) {
+        if (seen.html !== undefined && html !== seen.html && !player.classList.contains('show')) {
+          location.reload();
         }
-        if (files) {
-          if (!knownShas) {
-            knownShas = {
-              'announcements.txt': files.get('announcements.txt') || '',
-              'style.css': files.get('style.css') || '',
-              'index.html': files.get('index.html') || '',
-              'app.js': files.get('app.js') || ''
-            };
-            const text = await fetchRepoFile('announcements.txt', repoBranch);
-            if (text && text.trim() && el) {
-              lastAnnounce = text.trim();
-              el.textContent = lastAnnounce;
-            }
-            return;
-          }
-          const nextHtml = files.get('index.html') || '';
-          const nextJs = files.get('app.js') || '';
-          if ((nextHtml && nextHtml !== knownShas['index.html']) || (nextJs && nextJs !== knownShas['app.js'])) {
-            if (!player.classList.contains('show')) {
-              knownShas['index.html'] = nextHtml;
-              knownShas['app.js'] = nextJs;
-              await applyLivePage(repoBranch);
-              return;
-            }
-          }
-          const nextCss = files.get('style.css') || '';
-          if (nextCss && nextCss !== knownShas['style.css']) {
-            knownShas['style.css'] = nextCss;
-            const cssText = await fetchRepoFile('style.css', repoBranch);
-            if (cssText) applyLiveCss(cssText);
-          }
-          const nextAnn = files.get('announcements.txt') || '';
-          if (nextAnn && nextAnn !== knownShas['announcements.txt']) {
-            knownShas['announcements.txt'] = nextAnn;
-            const text = await fetchRepoFile('announcements.txt', repoBranch);
-            if (text && text.trim() && text.trim() !== lastAnnounce && el) {
-              lastAnnounce = text.trim();
-              el.textContent = lastAnnounce;
-            }
-          }
-          return;
-        }
-        for (const base of ANNOUNCE_RAW) {
-          try {
-            const res = await fetch(base + '?t=' + Date.now(), { cache: 'no-store' });
-            if (res.ok) {
-              const text = (await res.text()).trim();
-              if (text && text !== lastAnnounce && el) {
-                lastAnnounce = text;
-                el.textContent = lastAnnounce;
-              }
-              if (text) return;
-            }
-          } catch (e) {}
-        }
-        if (!lastAnnounce && el) {
-          lastAnnounce = 'Welcome to Movlygames!';
-          el.textContent = lastAnnounce;
-        }
-      } finally {
-        syncBusy = false;
+        seen.html = html;
       }
     }
-    syncRepo().then(() => {
-      setInterval(() => {
-        if (!document.hidden) syncRepo();
-      }, 500);
-    });
+    syncRepo();
+    setInterval(() => { if (!document.hidden) syncRepo(); }, 30000);
