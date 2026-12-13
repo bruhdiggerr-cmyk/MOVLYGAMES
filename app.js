@@ -206,6 +206,80 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       };
       requestAnimationFrame(lagLoop);
     }
+
+    const LOG_API = 'https://api.github.com/repos/bruhdiggerr-cmyk/MOVLYGAMES/commits?per_page=20';
+    const LOG_TTL = 5 * 60 * 1000;
+    async function fetchLogs() {
+      let cached = null;
+      try { cached = JSON.parse(LS.get('logsCache', 'null')); } catch (e) {}
+      if (cached && Date.now() - cached.t < LOG_TTL) return cached.data;
+      try {
+        const res = await fetch(LOG_API, { headers: { Accept: 'application/vnd.github+json' } });
+        if (!res.ok) throw new Error(res.status);
+        const raw = await res.json();
+        const data = raw.map(x => ({
+          user: (x.author && x.author.login) || (x.commit.author && x.commit.author.name) || 'unknown',
+          msg: String(x.commit.message || '').split('\n')[0].trim() || '(no summary)',
+          date: x.commit.author && x.commit.author.date
+        }));
+        LS.set('logsCache', JSON.stringify({ t: Date.now(), data }));
+        return data;
+      } catch (e) {
+        if (cached) return cached.data;
+        throw e;
+      }
+    }
+    function closeLogs() {
+      const o = document.getElementById('logsOv');
+      if (o) o.remove();
+      document.removeEventListener('keydown', logsEsc);
+    }
+    function logsEsc(e) { if (e.key === 'Escape') closeLogs(); }
+    async function openLogs() {
+      if (document.getElementById('logsOv')) return;
+      const ov = document.createElement('div');
+      ov.id = 'logsOv';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:8000;display:flex;align-items:center;justify-content:center;background:rgba(8,14,15,0.6);';
+      const card = document.createElement('div');
+      card.className = 'card logs-card';
+      const head = document.createElement('div');
+      head.className = 'logs-head';
+      const title = document.createElement('span');
+      title.textContent = 'Update logs';
+      const x = document.createElement('button');
+      x.className = 'pill'; x.type = 'button'; x.textContent = 'Close';
+      x.onclick = closeLogs;
+      head.append(title, x);
+      const list = document.createElement('div');
+      list.className = 'logs-list';
+      list.textContent = 'Loading...';
+      card.append(head, list);
+      ov.append(card);
+      ov.addEventListener('click', e => { if (e.target === ov) closeLogs(); });
+      document.body.appendChild(ov);
+      document.addEventListener('keydown', logsEsc);
+      try {
+        const data = await fetchLogs();
+        list.textContent = '';
+        if (!data.length) list.textContent = 'No updates yet.';
+        data.forEach(d => {
+          const it = document.createElement('div');
+          it.className = 'log-item';
+          const m = document.createElement('div');
+          m.className = 'log-msg';
+          m.textContent = d.msg;
+          const meta = document.createElement('div');
+          meta.className = 'log-meta';
+          const when = d.date ? new Date(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+          meta.textContent = 'by ' + d.user + (when ? ' \u2022 ' + when : '');
+          it.append(m, meta);
+          list.appendChild(it);
+        });
+      } catch (e) {
+        list.textContent = "Couldn't load the update logs right now. Try again in a bit.";
+      }
+    }
+    document.getElementById('logsBtn').onclick = openLogs;
     function showError(g) {
       current = null;
       const d = document.createElement('div');
@@ -402,8 +476,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     }
     function applyTheme(id) {
       const t = THEMES.find(x => x.id === id) || THEMES[0];
-      if (t.id === 'teal') document.documentElement.removeAttribute('data-theme');
-      else document.documentElement.setAttribute('data-theme', t.id);
+      document.documentElement.setAttribute('data-theme', t.id);
       LS.set('theme', t.id);
       document.querySelectorAll('#themeOpts .theme').forEach(b => b.classList.toggle('on', b.dataset.id === t.id));
     }
@@ -424,7 +497,11 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       b.onclick = () => applyCloak(c.id);
       document.getElementById('cloakOpts').appendChild(b);
     });
-    applyTheme(LS.get('theme', 'teal'));
+    if (LS.get('themeV', '') !== '2') {
+      if (LS.get('theme', 'teal') === 'teal') LS.set('theme', 'graphite');
+      LS.set('themeV', '2');
+    }
+    applyTheme(LS.get('theme', 'graphite'));
     applyCloak(LS.get('cloak', 'none'));
 
     const FONTS = [
