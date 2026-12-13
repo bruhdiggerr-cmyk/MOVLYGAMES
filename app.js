@@ -211,19 +211,30 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     const LOG_TTL = 5 * 60 * 1000;
     async function fetchLogs() {
       let cached = null;
-      try { cached = JSON.parse(LS.get('logsCache2', 'null')); } catch (e) {}
+      try { cached = JSON.parse(LS.get('logsCache3', 'null')); } catch (e) {}
       if (cached && Date.now() - cached.t < LOG_TTL) return cached.data;
       try {
         const res = await fetch(LOG_API, { headers: { Accept: 'application/vnd.github+json' } });
         if (!res.ok) throw new Error(res.status);
         const raw = await res.json();
-        const data = raw.map(x => ({
-          user: (x.author && x.author.login) || (x.commit.author && x.commit.author.name) || 'unknown',
-          avatar: (x.author && x.author.avatar_url) ? x.author.avatar_url + (x.author.avatar_url.includes('?') ? '&' : '?') + 's=80' : '',
-          msg: String(x.commit.message || '').split('\n')[0].trim() || '(no summary)',
-          date: x.commit.author && x.commit.author.date
-        }));
-        LS.set('logsCache2', JSON.stringify({ t: Date.now(), data }));
+        const data = raw.map(x => {
+          const au = x.author, co = x.committer;
+          const login = (au && au.login) || (co && co.login && co.login !== 'web-flow' ? co.login : '');
+          const name = login || (x.commit.author && x.commit.author.name) || 'unknown';
+          const av = [];
+          if (au && au.avatar_url) av.push(au.avatar_url);
+          if (co && co.login !== 'web-flow' && co.avatar_url) av.push(co.avatar_url);
+          if (login) av.push('https://github.com/' + encodeURIComponent(login) + '.png?size=80');
+          const nm = x.commit.author && x.commit.author.name;
+          if (nm && /^[A-Za-z0-9-]+$/.test(nm)) av.push('https://github.com/' + nm + '.png?size=80');
+          return {
+            user: name,
+            avatars: av,
+            msg: String(x.commit.message || '').split('\n')[0].trim() || '(no summary)',
+            date: x.commit.author && x.commit.author.date
+          };
+        });
+        LS.set('logsCache3', JSON.stringify({ t: Date.now(), data }));
         return data;
       } catch (e) {
         if (cached) return cached.data;
@@ -280,14 +291,16 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
           const initial = document.createElement('span');
           initial.textContent = (d.user[0] || '?').toUpperCase();
           av.appendChild(initial);
-          if (d.avatar) {
-            const img = document.createElement('img');
+          const tryAvatar = i => {
+            if (!d.avatars || i >= d.avatars.length) return;
+            const img = new Image();
             img.alt = '';
-            img.loading = 'lazy';
             img.referrerPolicy = 'no-referrer';
-            img.onload = () => { initial.remove(); av.appendChild(img); };
-            img.src = d.avatar;
-          }
+            img.onload = () => { av.textContent = ''; av.appendChild(img); };
+            img.onerror = () => tryAvatar(i + 1);
+            img.src = d.avatars[i];
+          };
+          tryAvatar(0);
           const body = document.createElement('div');
           body.className = 'log-body';
           const m = document.createElement('div');
