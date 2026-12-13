@@ -371,6 +371,43 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     applyTheme(LS.get('theme', 'teal'));
     applyCloak(LS.get('cloak', 'none'));
 
+    const FONTS = [
+      { id: 'poppins', name: 'Poppins', css: '"Poppins", system-ui, sans-serif', gf: 'Poppins:wght@400;500;600' },
+      { id: 'inter', name: 'Inter', css: '"Inter", system-ui, sans-serif', gf: 'Inter:wght@400;500;600' },
+      { id: 'nunito', name: 'Nunito', css: '"Nunito", system-ui, sans-serif', gf: 'Nunito:wght@400;600;700' },
+      { id: 'roboto-mono', name: 'Roboto Mono', css: '"Roboto Mono", ui-monospace, monospace', gf: 'Roboto+Mono:wght@400;500;600' },
+      { id: 'comic', name: 'Comic Neue', css: '"Comic Neue", "Comic Sans MS", cursive', gf: 'Comic+Neue:wght@400;700' },
+      { id: 'pixel', name: 'Pixel', css: '"Press Start 2P", monospace', gf: 'Press+Start+2P' },
+      { id: 'serif', name: 'Playfair', css: '"Playfair Display", Georgia, serif', gf: 'Playfair+Display:wght@400;600' },
+      { id: 'system', name: 'System', css: 'system-ui, -apple-system, "Segoe UI", sans-serif', gf: '' }
+    ];
+    const loadedFonts = new Set(['poppins']);
+    function loadFonts(list) {
+      const fams = list.filter(f => f.gf && !loadedFonts.has(f.id));
+      if (!fams.length) return;
+      fams.forEach(f => loadedFonts.add(f.id));
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?' + fams.map(f => 'family=' + f.gf).join('&') + '&display=swap';
+      document.head.appendChild(l);
+    }
+    function applyFont(id) {
+      const f = FONTS.find(x => x.id === id) || FONTS[0];
+      loadFonts([f]);
+      document.documentElement.style.setProperty('--font', f.css);
+      LS.set('font', f.id);
+      document.querySelectorAll('#fontOpts .tile').forEach(b => b.classList.toggle('on', b.dataset.id === f.id));
+    }
+    FONTS.forEach(f => {
+      const b = document.createElement('button');
+      b.className = 'tile'; b.type = 'button'; b.dataset.id = f.id;
+      b.innerHTML = '<span class="font-aa" style="font-family:' + f.css.replace(/"/g, "'") + '">Aa</span><span>' + f.name + '</span>';
+      b.onclick = () => applyFont(f.id);
+      document.getElementById('fontOpts').appendChild(b);
+    });
+    applyFont(LS.get('font', 'poppins'));
+    document.getElementById('settingsBtn').addEventListener('click', () => loadFonts(FONTS));
+
     function goAway() {
       const url = 'https://classroom.google.com';
       try { window.top.location.href = url; } catch (e) { location.href = url; }
