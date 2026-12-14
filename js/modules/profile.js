@@ -17,6 +17,7 @@
     const authDisplayNameInput = document.getElementById('authDisplayName');
     const authEmailInput = document.getElementById('authEmail');
     const authPasswordInput = document.getElementById('authPassword');
+    const authTurnstileBox = document.getElementById('authTurnstileBox');
     const authSubmitBtn = document.getElementById('authSubmitBtn');
     const authModeToggle = document.getElementById('authModeToggle');
     const authStatus = document.getElementById('authStatus');
@@ -48,6 +49,49 @@
     let savedProfile = { ...defaultProfile };
     let draftAvatarData = '';
     let isCreateMode = false;
+    let captchaToken = '';
+    let turnstileWidgetId = null;
+    let turnstileLoading = false;
+
+    function getTurnstileKey() {
+      return auth && auth.AUTH_CONFIG && auth.AUTH_CONFIG.turnstileSiteKey
+        ? auth.AUTH_CONFIG.turnstileSiteKey.trim()
+        : '';
+    }
+    function renderTurnstile() {
+      const sitekey = getTurnstileKey();
+      if (!sitekey || !authTurnstileBox) return;
+      authTurnstileBox.hidden = false;
+      if (turnstileWidgetId !== null) return;
+      if (global.turnstile && typeof global.turnstile.render === 'function') {
+        turnstileWidgetId = global.turnstile.render(authTurnstileBox, {
+          sitekey,
+          theme: 'auto',
+          callback: token => { captchaToken = token; },
+          'expired-callback': () => { captchaToken = ''; },
+          'error-callback': () => { captchaToken = ''; }
+        });
+        return;
+      }
+      if (turnstileLoading) return;
+      turnstileLoading = true;
+      const script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async = true;
+      script.defer = true;
+      script.onload = () => {
+        turnstileLoading = false;
+        if (!profileDropdown.hidden) renderTurnstile();
+      };
+      script.onerror = () => { turnstileLoading = false; };
+      document.head.appendChild(script);
+    }
+    function resetTurnstile() {
+      captchaToken = '';
+      if (turnstileWidgetId !== null && global.turnstile && typeof global.turnstile.reset === 'function') {
+        try { global.turnstile.reset(turnstileWidgetId); } catch (e) {}
+      }
+    }
 
     function isSignedIn() {
       return Boolean(auth && auth.getSession());
@@ -59,6 +103,7 @@
       if (isSignedIn()) {
         openProfileTabBtn.focus();
       } else {
+        renderTurnstile();
         authEmailInput.focus();
       }
     }
@@ -233,13 +278,17 @@
       const displayName = authDisplayNameInput.value.trim();
       if (!email || !password) return;
 
+      if (getTurnstileKey() && !captchaToken) {
+        authStatus.textContent = 'Please complete the captcha check.';
+        return;
+      }
       authSubmitBtn.disabled = true;
       authStatus.textContent = isCreateMode ? 'Creating account...' : 'Signing in...';
       try {
         if (isCreateMode) {
-          await auth.signUp({ email, password, displayName });
+          await auth.signUp({ email, password, displayName, captchaToken });
         } else {
-          await auth.signIn({ email, password });
+          await auth.signIn({ email, password, captchaToken });
         }
         authPasswordInput.value = '';
         authStatus.textContent = '';
@@ -247,6 +296,7 @@
       } catch (error) {
         authStatus.textContent = error.message || 'Authentication failed.';
       } finally {
+        resetTurnstile();
         authSubmitBtn.disabled = false;
       }
     });
