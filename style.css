@@ -22,8 +22,9 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 @keyframes blink { 50% { opacity: 0; } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 
-.sidebar { position: fixed; top: 50%; right: 10px; transform: translateY(-50%); z-index: 4200; width: 80px; height: 570px; max-height: 90vh; background: var(--panel); border-radius: 40px; display: flex; flex-direction: column; align-items: center; gap: 28px; padding-top: 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.25); }
-.nav-btn { background: none; border: none; padding: 0; line-height: 0; color: var(--accent); transition: transform 0.15s ease; }
+.sidebar { position: fixed; top: 50%; right: 10px; transform: translateY(-50%); z-index: 4200; width: 80px; height: auto; max-height: 90vh; background: var(--panel); border-radius: 40px; display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 24px 0; box-shadow: 0 2px 12px rgba(0,0,0,0.25); overflow-y: auto; scrollbar-width: none; }
+.sidebar::-webkit-scrollbar { display: none; }
+.nav-btn { background: none; border: none; padding: 0; line-height: 0; color: var(--accent); transition: transform 0.15s ease; flex: none; }
 .nav-btn:hover { transform: scale(1.1); }
 .nav-btn:active { transform: scale(0.95); }
 .nav-btn.active { color: var(--text); }
@@ -31,12 +32,13 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 a.nav-btn { display: block; text-decoration: none; }
 .icon { width: 44px; height: 44px; display: block; }
 .icon.gamepad { width: 36px; height: 36px; margin: 4px 0; }
-.icon.settings-icon, .icon.heart, .icon.apps, .icon.discord { width: 38px; height: 38px; margin: 3px 0; }
+.icon.settings-icon, .icon.heart, .icon.apps, .icon.link-icon, .icon.discord { width: 38px; height: 38px; margin: 3px 0; }
 
 button.pill { font: inherit; font-size: 15px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 20px; }
-button.pill:hover { border-color: var(--accent); }
+button.pill:hover:not(:disabled) { border-color: var(--accent); }
+button.pill:disabled { opacity: 0.55; }
 button.pill.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-button.pill.primary:hover { filter: brightness(1.1); }
+button.pill.primary:hover:not(:disabled) { filter: brightness(1.1); }
 
 #tour { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; background: rgba(8,14,15,0.6); }
 #tour.hide { display: none; }
@@ -63,14 +65,26 @@ button.pill.primary:hover { filter: brightness(1.1); }
 body.nocur #cursor, body.nocur #cursorRing, body.fake #cursor, body.fake #cursorRing, body.playing #cursor, body.playing #cursorRing { display: none !important; }
 body.nocur, body.nocur *, body.fake, body.fake *, body.playing, body.playing * { cursor: auto !important; }
 
-#home, #games, #settings, #credits { position: fixed; top: 84px; left: 28px; right: 120px; bottom: 24px; overflow-y: auto; }
-#games, #settings, #credits, #apps { display: none; }
-#apps { position: fixed; top: 84px; left: 28px; }
-body.view-games #games, body.view-settings #settings, body.view-credits #credits, body.view-apps #apps { display: block; }
-body.view-games #typing, body.view-settings #typing, body.view-credits #typing, body.view-apps #typing { display: none; }
-body.view-games #home, body.view-apps #home, body.view-settings #home, body.view-credits #home { display: none; }
-#games h2, #apps h2, #settings h2, #credits h2 { margin: 0 0 16px; font-size: 24px; font-weight: 600; }
+#home, #games, #apps, #links, #settings, #credits { position: fixed; top: 84px; left: 28px; right: 120px; bottom: 24px; overflow-y: auto; }
+#games, #apps, #links, #settings, #credits { display: none; }
+body.view-games #games, body.view-apps #apps, body.view-links #links, body.view-settings #settings, body.view-credits #credits { display: block; }
+body.view-games #typing, body.view-apps #typing, body.view-links #typing, body.view-settings #typing, body.view-credits #typing { display: none; }
+body.view-games #home, body.view-apps #home, body.view-links #home, body.view-settings #home, body.view-credits #home { display: none; }
+#games h2, #apps h2, #links h2, #settings h2, #credits h2 { margin: 0 0 16px; font-size: 24px; font-weight: 600; }
 #settings { padding-right: 8px; }
+
+#links { background: transparent; }
+.link-checker-frame { background: transparent; border: 1px solid var(--line); border-radius: 20px; padding: 28px; max-width: 720px; display: flex; flex-direction: column; gap: 20px; }
+.link-checker-header { display: flex; align-items: center; gap: 14px; background: transparent; }
+.link-checker-logo { width: 40px; height: 40px; color: var(--accent); flex: none; }
+.link-checker-title { font-size: 18px; font-weight: 600; }
+.link-checker-sub { font-size: 13px; opacity: 0.65; margin-top: 2px; }
+.link-checker-bar { display: flex; gap: 10px; align-items: center; background: transparent; }
+.link-checker-bar input { flex: 1; min-width: 0; font: inherit; font-size: 14px; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; outline: none; opacity: 0.7; }
+.link-checker-bar input::placeholder { color: var(--text); opacity: 0.45; }
+.link-checker-status { background: transparent; border: 1px dashed var(--line); border-radius: 16px; padding: 28px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.link-checker-badge { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 4px 12px; background: transparent; }
+.link-checker-soon { margin: 0; font-size: 17px; font-weight: 500; opacity: 0.9; }
 
 #home { display: flex; flex-direction: column; align-items: center; padding: 12px 8px 28px 0; gap: 24px; }
 .home-top { width: min(860px, 100%); display: grid; grid-template-columns: 1fr 220px; gap: 16px; }
@@ -203,11 +217,12 @@ body.lite #hintArrow path { stroke-dashoffset: 0; }
 @media (max-width: 720px) {
   .home-top { grid-template-columns: 1fr; }
   #typing { font-size: 22px; left: 16px; top: 18px; }
-  .sidebar { top: auto; bottom: 10px; right: 50%; transform: translateX(50%); width: auto; height: 64px; flex-direction: row; justify-content: center; gap: 18px; padding: 0 26px; border-radius: 32px; }
+  .sidebar { top: auto; bottom: 10px; right: 50%; transform: translateX(50%); width: auto; max-width: calc(100vw - 20px); height: 64px; flex-direction: row; justify-content: center; gap: 14px; padding: 0 20px; border-radius: 32px; overflow-x: auto; overflow-y: hidden; }
   .icon { width: 32px; height: 32px; }
-  .icon.gamepad, .icon.settings-icon, .icon.heart, .icon.apps, .icon.discord { width: 28px; height: 28px; margin: 0; }
-  #home, #games, #settings, #credits { top: 70px; left: 14px; right: 14px; bottom: 88px; }
-  #apps { top: 70px; left: 14px; }
+  .icon.gamepad, .icon.settings-icon, .icon.heart, .icon.apps, .icon.link-icon, .icon.discord { width: 28px; height: 28px; margin: 0; }
+  #home, #games, #apps, #links, #settings, #credits { top: 70px; left: 14px; right: 14px; bottom: 88px; }
+  .link-checker-frame { padding: 20px; }
+  .link-checker-bar { flex-direction: column; align-items: stretch; }
   #win { width: 96vw; height: 80vh; }
 }
 @media (hover: none) { *, a, button { cursor: auto !important; } #cursor, #cursorRing { display: none !important; } }
