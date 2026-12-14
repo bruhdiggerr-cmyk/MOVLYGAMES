@@ -3,7 +3,7 @@
     provider: 'supabase',
     supabaseUrl: 'https://dopzjlfdtykcsjvkulaj.supabase.co',
     supabaseAnonKey: 'sb_publishable_OHSAB48yQgLLQEIs8HCPJg_qk5SO8Uz',
-    turnstileSiteKey: '',
+    turnstileSiteKey: '0x4AAAAAAGvVE9z-drbZRTYk',
     firebaseApiKey: ''
   };
 
