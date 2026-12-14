@@ -1,58 +1,216 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="ocean">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Movlygames</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230d7b57'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="css/theme-tokens.css" data-app-stylesheet>
+<link rel="stylesheet" href="css/base.css" data-app-stylesheet>
+<link rel="stylesheet" href="css/background-effects.css" data-app-stylesheet>
+<link rel="stylesheet" href="css/profile.css" data-app-stylesheet>
+<link rel="stylesheet" href="css/game-player.css" data-app-stylesheet>
+<link rel="stylesheet" href="css/feedback.css" data-app-stylesheet>
 </head>
 <body>
-  <div id="typing"></div>
-
-  <section id="home">
-    <div class="home-top">
-      <div class="home-card" id="announceBox">
-        <div class="home-card-label">Announcements</div>
-        <div id="announceText">Loading announcements...</div>
+  <header class="site-header">
+    <div class="home-header-shortcuts" role="group" aria-label="Account shortcuts">
+      <div class="profile-menu-wrap" id="profileMenuWrap">
+        <button class="home-header-shortcut" id="homeProfileShortcut" type="button" aria-label="Account" title="Account" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown">
+          <i class="fa-solid fa-user" id="homeProfileIcon" aria-hidden="true"></i>
+          <span class="home-profile-badge" id="homeProfileBadge" hidden></span>
+        </button>
+        <div class="profile-dropdown" id="profileDropdown" role="dialog" aria-label="Account menu" hidden>
+          <div id="authLoggedOutPanel">
+            <div class="auth-header">
+              <strong id="authHeading">Sign in</strong>
+              <p id="authSubheading">Use your email and password to sync your profile.</p>
+            </div>
+            <form id="authForm" class="auth-form">
+              <label class="auth-field" id="authDisplayNameField" for="authDisplayName" hidden>
+                <span>Display name</span>
+                <input id="authDisplayName" type="text" maxlength="32" autocomplete="nickname" placeholder="Player">
+              </label>
+              <label class="auth-field" for="authEmail">
+                <span>Email</span>
+                <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+              </label>
+              <label class="auth-field" for="authPassword">
+                <span>Password</span>
+                <input id="authPassword" type="password" minlength="6" autocomplete="current-password" placeholder="At least 6 characters" required>
+              </label>
+              <button class="profile-save-button auth-submit" id="authSubmitBtn" type="submit">Sign in</button>
+            </form>
+            <button class="auth-mode-toggle" id="authModeToggle" type="button">Need an account? Create one</button>
+            <p class="auth-status" id="authStatus" role="status" aria-live="polite"></p>
+          </div>
+          <div id="authLoggedInPanel" hidden>
+            <div class="profile-dropdown-identity">
+              <div class="profile-avatar profile-dropdown-avatar" aria-hidden="true">
+                <span id="dropdownAvatarInitials">P</span>
+                <img id="dropdownAvatarImage" alt="" hidden>
+              </div>
+              <div class="profile-dropdown-meta">
+                <strong id="dropdownName">Player</strong>
+                <span id="dropdownEmail"></span>
+              </div>
+            </div>
+            <div class="profile-dropdown-actions">
+              <button class="profile-save-button" id="openProfileTabBtn" type="button">Open profile</button>
+              <button class="profile-cancel-button" id="authSignOutBtn" type="button">Sign out</button>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="home-card" id="timeCard">
-        <div class="home-card-label">Time Played</div>
-        <div id="timePlayedVal">0m</div>
-        <div id="timePlayedSub">Saved locally</div>
-      </div>
+      <button class="home-header-shortcut" id="homeLibraryShortcut" type="button" aria-label="Open your library and favorites" title="Favorites">
+        <i class="fa-regular fa-star" aria-hidden="true"></i>
+      </button>
     </div>
-
+    <nav class="home-header-socials" aria-label="Community links">
+      <a class="site-social-button" href="https://discord.gg/VKVCu9MuBU" target="_blank" rel="noopener noreferrer" aria-label="Join Movlygames on Discord" title="Discord">
+        <i class="fa-brands fa-discord" aria-hidden="true"></i>
+      </a>
+      <a class="site-social-button" href="https://github.com/bruhdiggerr-cmyk/MOVLYGAMES" target="_blank" rel="noopener noreferrer" aria-label="Movlygames on GitHub" title="GitHub">
+        <i class="fa-brands fa-github" aria-hidden="true"></i>
+      </a>
+    </nav>
     <div class="home-search-wrap" id="homeSearchWrap">
       <div class="home-search-bar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input id="homeSearch" type="text" placeholder="Search Movlygames..." autocomplete="off" spellcheck="false" aria-label="Search Movlygames">
+        <input id="homeSearch" type="text" placeholder="Search Movlygames..." aria-label="Search all games" autocomplete="off" spellcheck="false">
         <button id="homeSearchClear" type="button" aria-label="Clear search">&times;</button>
       </div>
       <div id="homeSuggestions" role="listbox"></div>
     </div>
+    <nav class="site-utilities" aria-label="Site information and navigation">
+      <details class="site-utility-dropdown">
+        <summary>Version <span>v0.1.0</span></summary>
+        <div class="site-utility-panel">
+          <p class="site-utility-kicker">CURRENT VERSION</p>
+          <strong class="site-utility-version">v0.1.0</strong>
+          <h3>Update log</h3>
+          <div class="site-update-entry">
+            <strong>0.1.0</strong>
+            <span>Working games and general styling improvements.</span>
+          </div>
+        </div>
+      </details>
+      <details class="site-utility-dropdown">
+        <summary>Contributors</summary>
+        <div class="site-utility-panel">
+          <p class="site-utility-kicker">THE PEOPLE BEHIND MOVLYGAMES</p>
+          <div class="site-contributor">
+            <span class="site-contributor-avatar" aria-hidden="true">S</span>
+            <span><strong>shluxoz.</strong><small>Creator</small></span>
+          </div>
+          <a class="site-discord-link" href="https://discord.gg/VKVCu9MuBU" target="_blank" rel="noopener noreferrer">
+            Join us on Discord
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7M7 7h10v10"/>
+            </svg>
+          </a>
+        </div>
+      </details>
+      <button class="site-dashboard-button" id="dashboardBtn" type="button" aria-label="Go to dashboard" title="Dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="8" height="8" rx="2"/>
+          <rect x="13" y="3" width="8" height="5" rx="2"/>
+          <rect x="13" y="10" width="8" height="11" rx="2"/>
+          <rect x="3" y="13" width="8" height="8" rx="2"/>
+        </svg>
+        <span>Dashboard</span>
+      </button>
+    </nav>
+  </header>
 
-    <button class="pill" id="logsBtn" type="button">Update logs</button>
+  <div class="home-side-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+  <section id="home">
+    <div class="home-top">
+      <div class="home-card announcement-card" id="announceBox" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="announcementModal">
+        <div class="home-card-label">
+        </div>
+        <div id="announceTitle">Loading announcements...</div>
+        <div id="announceText">Click to read the latest announcement</div>
+      </div>
+    </div>
+
+    <div class="home-section-head">
+      <h2>Statistics</h2>
+    </div>
+    <div class="home-feature-row">
+      <div class="home-card" id="timeCard">
+        <div class="home-card-label">
+          <svg class="home-card-icon chart-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="8" y="38" width="14" height="18" rx="7" fill="currentColor"/>
+            <rect x="25" y="18" width="14" height="38" rx="7" fill="currentColor"/>
+            <rect x="42" y="27" width="14" height="29" rx="7" fill="currentColor"/>
+          </svg>
+          <span>Time Played</span>
+        </div>
+        <div class="time-card-content">
+          <div id="timePlayedVal">0m</div>
+          <div id="timePlayedSub">Saved locally</div>
+        </div>
+      </div>
+
+      <button class="top-game-card" id="topGameCard" type="button" disabled>
+        <img id="topGameThumb" alt="" aria-hidden="true">
+        <i class="top-game-crown fa-solid fa-crown" aria-hidden="true"></i>
+        <span class="top-game-copy">
+          <strong id="topGameTitle">Play a game to see it here</strong>
+          <span id="topGameSub">Your most-played game will show up here.</span>
+        </span>
+      </button>
+    </div>
 
     <div id="continueSec">
       <div class="sec-head">
-        <h3>Continue Playing</h3>
+        <h3>Recently Played</h3>
         <span id="continueCount"></span>
       </div>
       <div id="continueGrid" class="grid"></div>
-      <div id="continueEmpty">No games played yet &mdash; search above or open the Games tab to jump in.</div>
+      <div id="continueEmpty">
+        <span class="continue-empty-message">No recently played games yet &mdash; start a game and it will appear here.</span>
+        <span class="continue-empty-card" aria-hidden="true">Recently</span>
+        <span class="continue-empty-card" aria-hidden="true">Played</span>
+        <span class="continue-empty-card" aria-hidden="true">Games</span>
+        <span class="continue-empty-card" aria-hidden="true">Go</span>
+        <span class="continue-empty-card" aria-hidden="true">Here</span>
+      </div>
     </div>
   </section>
 
+
+  <section id="logs">
+    <div class="logs-page-header">
+      <h2>GitHub Update Logs</h2>
+    </div>
+    <div class="logs-list" id="logsList">Loading...</div>
+  </section>
+
   <section id="games">
-    <h2>Games</h2>
-    <div id="searchRow"><input id="search" type="text" placeholder="Search games (press /)" autocomplete="off" spellcheck="false" aria-label="Search games"><button class="pill" id="sortBtn" type="button">A-Z: off</button><button class="pill" id="randBtn" type="button">Random</button><div id="status" aria-live="polite"></div></div>
+    <div class="games-header">
+      <div class="games-heading">
+        <h2>Games</h2>
+        <div class="games-status">
+          <div id="status" role="status" aria-live="polite"></div>
+          <button class="pill" id="retryGames" type="button" hidden>Retry</button>
+        </div>
+      </div>
+      <div id="searchRow">
+        <input id="search" type="text" placeholder="Search games (press /)" autocomplete="off" spellcheck="false">
+        <button class="pill" id="sortBtn" type="button">A-Z: off</button>
+        <button class="pill" id="randBtn" type="button">Random</button>
+      </div>
+    </div>
     <div id="rows">
       <div id="recent" style="display:none"><h3>Recently played</h3><div id="recentGrid" class="grid"></div></div>
       <div id="mine" style="display:none"><h3>Your favorites</h3><div id="mineGrid" class="grid"></div></div>
@@ -62,8 +220,31 @@
     <div id="grid" class="grid"></div>
   </section>
 
+  <section id="library">
+    <div class="library-header">
+      <h2>Your Library</h2>
+      <p>Your recently played games and favorites.</p>
+    </div>
+    <section class="library-group">
+      <h3>Recently Played</h3>
+      <div id="libraryRecentGrid" class="grid"></div>
+      <div id="libraryRecentEmpty" class="library-empty">Games you play will show up here.</div>
+    </section>
+    <section class="library-group">
+      <h3>Your Favorites</h3>
+      <div id="libraryMineGrid" class="grid"></div>
+      <div id="libraryMineEmpty" class="library-empty">Favorite games to save them to your library.</div>
+    </section>
+  </section>
+
   <div class="sidebar">
-    <button class="nav-btn active" id="homeBtn" type="button" title="Home" aria-label="Home"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path opacity="0.5" d="M13.1061 22H10.8939C7.44737 22 5.72409 22 4.54903 20.9882C3.37396 19.9764 3.13025 18.2827 2.64284 14.8952L2.36407 12.9579C1.98463 10.3208 1.79491 9.00229 2.33537 7.87495C2.87583 6.7476 4.02619 6.06234 6.32691 4.69181L7.71175 3.86687C9.80104 2.62229 10.8457 2 12 2C13.1543 2 14.199 2.62229 16.2882 3.86687L17.6731 4.69181C19.9738 6.06234 21.1242 6.7476 21.6646 7.87495C22.2051 9.00229 22.0154 10.3208 21.6359 12.9579L21.3572 14.8952C20.8697 18.2827 20.626 19.9764 19.451 20.9882C18.2759 22 16.5526 22 13.1061 22Z"/><path d="M8.25 18C8.25 17.5858 8.58579 17.25 9 17.25H15C15.4142 17.25 15.75 17.5858 15.75 18C15.75 18.4142 15.4142 18.75 15 18.75H9C8.58579 18.75 8.25 18.4142 8.25 18Z"/></svg></button>
+    <button class="nav-btn" id="newsBtn" type="button" title="GitHub Update Logs" aria-label="GitHub Update Logs">
+      <svg class="icon news-icon" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
+        <path d="M8 7h48v41l-8 8H8V7z"/>
+        <path d="M14 13h36v29H14V13zm7 7v7h22v-7H21zm0 13v9h13v-9H21zm18 0v9h5v-9h-5z" fill="var(--panel)"/>
+        <path d="M48 48v8H16l32-8z" opacity=".72"/>
+      </svg>
+    </button>
     <button class="nav-btn" id="gamesBtn" type="button" title="Games" aria-label="Games"><svg class="icon gamepad" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M40,0c-6.625,0-12.625,2.688-16.969,7.031l-5.172,5.172L6.828,1.172c-1.562-1.562-4.094-1.562-5.656,0s-1.562,4.094,0,5.656  l11.031,11.031l-5.172,5.172C2.688,27.375,0,33.375,0,40c0,13.254,10.746,24,24,24c6.625,0,12.625-2.688,16.969-7.031l16-16  C61.312,36.625,64,30.625,64,24C64,10.746,53.254,0,40,0z M36,40h-4v4c0,2.211-1.789,4-4,4s-4-1.789-4-4v-4h-4c-2.211,0-4-1.789-4-4  s1.789-4,4-4h4v-4c0-2.211,1.789-4,4-4s4,1.789,4,4v4h4c2.211,0,4,1.789,4,4S38.211,40,36,40z M44,24c-2.211,0-4-1.789-4-4  s1.789-4,4-4s4,1.789,4,4S46.211,24,44,24z"/></svg></button>
     <button class="nav-btn" id="appsBtn" type="button" title="Apps" aria-label="Apps">
       <svg class="icon apps" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -73,21 +254,11 @@
         <path d="M18.5 3C18.5 2.44772 18.0523 2 17.5 2C16.9477 2 16.5 2.44772 16.5 3V5.5H14C13.4477 5.5 13 5.94772 13 6.5C13 7.05228 13.4477 7.5 14 7.5H16.5V10C16.5 10.5523 16.9477 11 17.5 11C18.0523 11 18.5 10.5523 18.5 10V7.5H21C21.5523 7.5 22 7.05228 22 6.5C22 5.94772 21.5523 5.5 21 5.5H18.5V3Z"/>
       </svg>
     </button>
-    <button class="nav-btn" id="linksBtn" type="button" title="Link Finder" aria-label="Link Finder">
-      <svg class="icon link-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-        <path d="M14 7H16C18.7614 7 21 9.23858 21 12C21 14.7614 18.7614 17 16 17H14M10 7H8C5.23858 7 3 9.23858 3 12C3 14.7614 5.23858 17 8 17H10M8 12H16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </button>
-    <span class="nav-sep" aria-hidden="true"></span>
     <button class="nav-btn" id="settingsBtn" type="button" title="Settings" aria-label="Settings">
       <svg class="icon settings-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path fill-rule="evenodd" clip-rule="evenodd" d="M14.2788 2.15224C13.9085 2 13.439 2 12.5 2C11.561 2 11.0915 2 10.7212 2.15224C10.2274 2.35523 9.83509 2.74458 9.63056 3.23463C9.53719 3.45834 9.50065 3.7185 9.48635 4.09799C9.46534 4.65568 9.17716 5.17189 8.69017 5.45093C8.20318 5.72996 7.60864 5.71954 7.11149 5.45876C6.77318 5.2813 6.52789 5.18262 6.28599 5.15102C5.75609 5.08178 5.22018 5.22429 4.79616 5.5472C4.47814 5.78938 4.24339 6.1929 3.7739 6.99993C3.30441 7.80697 3.06967 8.21048 3.01735 8.60491C2.94758 9.1308 3.09118 9.66266 3.41655 10.0835C3.56506 10.2756 3.77377 10.437 4.0977 10.639C4.57391 10.936 4.88032 11.4419 4.88029 12C4.88026 12.5581 4.57386 13.0639 4.0977 13.3608C3.77372 13.5629 3.56497 13.7244 3.41645 13.9165C3.09108 14.3373 2.94749 14.8691 3.01725 15.395C3.06957 15.7894 3.30432 16.193 3.7738 17C4.24329 17.807 4.47804 18.2106 4.79606 18.4527C5.22008 18.7756 5.75599 18.9181 6.28589 18.8489C6.52778 18.8173 6.77305 18.7186 7.11133 18.5412C7.60852 18.2804 8.2031 18.27 8.69012 18.549C9.17714 18.8281 9.46533 19.3443 9.48635 19.9021C9.50065 20.2815 9.53719 20.5417 9.63056 20.7654C9.83509 21.2554 10.2274 21.6448 10.7212 21.8478C11.0915 22 11.561 22 12.5 22C13.439 22 13.9085 22 14.2788 21.8478C14.7726 21.6448 15.1649 21.2554 15.3694 20.7654C15.4628 20.5417 15.4994 20.2815 15.5137 19.902C15.5347 19.3443 15.8228 18.8281 16.3098 18.549C16.7968 18.2699 17.3914 18.2804 17.8886 18.5412C18.2269 18.7186 18.4721 18.8172 18.714 18.8488C19.2439 18.9181 19.7798 18.7756 20.2038 18.4527C20.5219 18.2105 20.7566 17.807 21.2261 16.9999C21.6956 16.1929 21.9303 15.7894 21.9827 15.395C22.0524 14.8691 21.9088 14.3372 21.5835 13.9164C21.4349 13.7243 21.2262 13.5628 20.9022 13.3608C20.4261 13.0639 20.1197 12.558 20.1197 11.9999C20.1197 11.4418 20.4261 10.9361 20.9022 10.6392C21.2263 10.4371 21.435 10.2757 21.5836 10.0835C21.9089 9.66273 22.0525 9.13087 21.9828 8.60497C21.9304 8.21055 21.6957 7.80703 21.2262 7C20.7567 6.19297 20.522 5.78945 20.2039 5.54727C19.7799 5.22436 19.244 5.08185 18.7141 5.15109C18.4722 5.18269 18.2269 5.28136 17.8887 5.4588C17.3915 5.71959 16.7969 5.73002 16.3099 5.45096C15.8229 5.17191 15.5347 4.65566 15.5136 4.09794C15.4993 3.71848 15.4628 3.45833 15.3694 3.23463C15.1649 2.74458 14.7726 2.35523 14.2788 2.15224ZM12.5 15C14.1695 15 15.5228 13.6569 15.5228 12C15.5228 10.3431 14.1695 9 12.5 9C10.8305 9 9.47716 10.3431 9.47716 12C9.47716 13.6569 10.8305 15 12.5 15Z"/>
       </svg>
     </button>
-    <button class="nav-btn" id="creditsBtn" type="button" title="Credits" aria-label="Credits">
-      <svg class="icon heart" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path opacity="0.5" d="M8.10627 18.2468C5.29819 16.0833 2 13.5422 2 9.1371C2 4.27416 7.50016 0.825464 12 5.50063L14 7.49928C14.2929 7.79212 14.7678 7.79203 15.0607 7.49908C15.3535 7.20614 15.3534 6.73127 15.0605 6.43843L13.1285 4.50712C17.3685 1.40309 22 4.67465 22 9.1371C22 13.5422 18.7018 16.0833 15.8937 18.2468C15.6019 18.4717 15.3153 18.6925 15.0383 18.9109C14 19.7294 13 20.5 12 20.5C11 20.5 10 19.7294 8.96173 18.9109C8.68471 18.6925 8.39814 18.4717 8.10627 18.2468Z"/></svg>
-    </button>
-    <a class="nav-btn" id="discordBtn" href="https://discord.gg/movly" target="_blank" rel="noopener noreferrer" title="Join our Discord" aria-label="Join our Discord"><svg class="icon discord" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/></svg></a>
   </div>
 
   <section id="settings">
@@ -95,7 +266,7 @@
     <div class="group"><h3>Theme</h3><p>Pick the colors for the whole site.</p><div class="opts" id="themeOpts"></div></div>
     <div class="group"><h3>Font</h3><p>Change the font used across the whole site.</p><div class="opts" id="fontOpts"></div></div>
     <div class="group"><h3>Tab disguise</h3><p>Changes the tab title and icon.</p><div class="opts" id="cloakOpts"></div>
-      <div class="row" id="customRow"><input type="text" id="cTitle" placeholder="Custom tab title" aria-label="Custom tab title"><input type="text" id="cIcon" placeholder="Custom icon URL" aria-label="Custom icon URL"><button class="opt" id="cApply" type="button">Apply custom</button></div></div>
+      <div class="row" id="customRow"><input type="text" id="cTitle" placeholder="Custom tab title"><input type="text" id="cIcon" placeholder="Custom icon URL"><button class="opt" id="cApply" type="button">Apply custom</button></div></div>
     <div class="group"><h3>Cloaking</h3><p>Extra ways to stay low-key.</p>
       <div class="opts">
         <button class="opt" id="blankBtn" type="button">Open in about:blank</button>
@@ -103,45 +274,112 @@
         <button class="opt" id="autoBlank" type="button">Auto about:blank: off</button>
       </div></div>
     <div class="group"><h3>Panic key</h3><p>Press it anywhere, even inside a game.</p>
-      <div class="row"><input type="text" id="panicKey" maxlength="1" placeholder="key" aria-label="Panic key"><button class="opt" id="panicSave" type="button">Save</button><button class="opt" id="panicMode" type="button">Action: redirect</button><button class="opt" id="fakePreview" type="button">Preview fake page</button></div></div>
+      <div class="row"><input type="text" id="panicKey" maxlength="1" placeholder="key"><button class="opt" id="panicSave" type="button">Save</button><button class="opt" id="panicMode" type="button">Action: redirect</button><button class="opt" id="fakePreview" type="button">Preview fake page</button></div></div>
     <div class="group"><h3>Interface</h3><p>Cursor and tour.</p>
       <div class="opts">
-        <button class="opt" id="curToggle" type="button">Custom cursor: on</button>
+        <button class="opt" id="curToggle" type="button" disabled>Custom cursor: off</button>
         <button class="opt" id="liteToggle" type="button">Performance mode: off</button>
-        <button class="opt" id="curSize" type="button">Cursor size: medium</button>
         <button class="opt" id="tourAgain" type="button">Replay tour</button>
         <button class="opt" id="resetAll" type="button">Reset everything</button>
       </div></div>
   </section>
 
   <section id="credits">
-    <h2>Credits</h2>
-    <div class="person">
-      <span class="pname">shluxoz.</span>
+    <div class="profile-page-content">
+      <header class="profile-header">
+        <div>
+          <p class="profile-kicker">ACCOUNT</p>
+          <h2>Profile</h2>
+          <p class="profile-description">Manage your Movlygames account and profile.</p>
+        </div>
+      </header>
+
+      <section class="profile-card profile-view" id="profileView" aria-label="Your profile">
+        <div class="profile-view-heading">
+          <div class="profile-identity">
+            <div class="profile-avatar" id="profileAvatar" aria-hidden="true">
+              <span id="profileAvatarInitials">P</span>
+              <img id="profileAvatarImage" alt="" hidden>
+            </div>
+            <div>
+              <strong id="profileNamePreview">Player</strong>
+              <span id="profileEmailPreview">Signed-in account</span>
+            </div>
+          </div>
+          <button class="profile-edit-button" id="profileEditBtn" type="button" aria-controls="profileForm" aria-expanded="false">Edit profile</button>
+        </div>
+        <div class="profile-view-about">
+          <h3>About</h3>
+          <p id="profileBioPreview">No bio added yet.</p>
+        </div>
+        <p class="profile-view-meta">Synced to your account.</p>
+      </section>
+
+      <form class="profile-card profile-editor" id="profileForm" aria-labelledby="profileEditHeading" hidden>
+        <div class="profile-card-heading">
+          <h3 id="profileEditHeading">Edit your profile</h3>
+          <p>Changes are saved to your account.</p>
+        </div>
+        <div class="profile-avatar-editor">
+          <div class="profile-avatar" id="profileAvatarEditPreview" aria-hidden="true">
+            <span id="profileAvatarEditInitials">P</span>
+            <img id="profileAvatarEditImage" alt="" hidden>
+          </div>
+          <div class="profile-avatar-upload">
+            <label for="profileAvatarFile">Profile image</label>
+            <input id="profileAvatarFile" type="file" accept="image/png,image/jpeg,image/webp">
+            <small>PNG, JPG, or WebP; up to 5 MB. Stored on this device.</small>
+            <button class="profile-remove-avatar" id="profileAvatarRemoveBtn" type="button" hidden>Remove image</button>
+          </div>
+        </div>
+        <label class="profile-field" for="profileDisplayName">
+          <span>Display name</span>
+          <input id="profileDisplayName" name="displayName" type="text" maxlength="32" autocomplete="nickname" required>
+        </label>
+        <label class="profile-field" for="profileBio">
+          <span>Bio</span>
+          <textarea id="profileBio" name="bio" rows="4" maxlength="160" placeholder="A little about you..."></textarea>
+          <small>Up to 160 characters</small>
+        </label>
+        <div class="profile-form-footer">
+          <div class="profile-form-buttons">
+            <button class="profile-save-button" type="submit">Save profile</button>
+            <button class="profile-cancel-button" id="profileCancelBtn" type="button">Cancel</button>
+            <button class="profile-reset-button" id="profileResetBtn" type="button">Reset to default</button>
+          </div>
+        </div>
+      </form>
+      <p id="profileStatus" role="status" aria-live="polite"></p>
     </div>
   </section>
 
-  <section id="apps"><h2>Apps</h2></section>
-
-  <section id="links">
-    <div class="link-ui" aria-hidden="true">
-      <h2>Link Finder</h2>
-      <div class="link-controls">
-        <input id="linkInput" type="text" placeholder="Check a link or search mirrors..." tabindex="-1">
-        <button class="pill primary" type="button" tabindex="-1">Check</button>
-        <button class="pill" type="button" tabindex="-1">Find all</button>
-      </div>
-      <div class="link-list">
-        <div class="link-row"><span class="link-url">movlygames.com</span><span class="link-state ok">Online</span></div>
-        <div class="link-row"><span class="link-url">movlygames.vercel.app</span><span class="link-state ok">Online</span></div>
-        <div class="link-row"><span class="link-url">movlygames.netlify.app</span><span class="link-state">Checking...</span></div>
-        <div class="link-row"><span class="link-url">movlygames.pages.dev</span><span class="link-state ok">Online</span></div>
-        <div class="link-row"><span class="link-url">movlygames.github.io</span><span class="link-state ok">Online</span></div>
-        <div class="link-row"><span class="link-url">play.movlygames.xyz</span><span class="link-state">Checking...</span></div>
-      </div>
+  <section id="apps">
+    <div class="apps-header">
+      <h2>Apps</h2>
     </div>
-    <div class="link-overlay">
-      <div class="link-overlay-msg">coming soon, please be patient</div>
+    <button class="app-launcher" id="appLauncher" type="button">
+      <span class="app-launcher-mark" aria-hidden="true">F</span>
+      <span class="app-launcher-copy">
+        <strong>Foqo</strong>
+        <span>Open app</span>
+      </span>
+    </button>
+    <div class="app-window" id="appWindow" role="dialog" aria-label="Foqo app window" hidden>
+      <div class="app-window-bar" id="appWindowBar">
+        <span class="app-window-title">Foqo</span>
+        <div class="app-window-controls">
+          <button class="app-window-control" id="appMinimize" type="button" aria-label="Minimize Foqo window" aria-expanded="true">−</button>
+          <button class="app-window-control close" id="appClose" type="button" aria-label="Close Foqo window">&times;</button>
+        </div>
+      </div>
+      <div class="app-window-body">
+      <iframe
+        id="foqoFrame"
+        data-src="https://foqo.ankomstudios.com/"
+        title="Foqo"
+        allow="fullscreen; clipboard-read; clipboard-write"
+        referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
     </div>
   </section>
 
@@ -174,13 +412,99 @@
     <div id="win">
       <div id="winbar">
         <span id="winTitle"></span>
-        <button class="pill" id="fsGame" type="button">Fullscreen</button>
-        <button class="pill" id="blankGame" type="button">About:blank</button>
-        <button class="pill primary" id="closeGame" type="button">Back</button>
+        <button class="pill" id="fsGame" type="button" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+        <button class="pill" id="blankGame" type="button" aria-label="Incognito" title="Incognito"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16l-2.2-2H6.2L4 7Z"/><path d="m7 5 .8-2h8.4L17 5"/><path d="M8 8c0 3.2 1.6 5 4 5s4-1.8 4-5"/><path d="m9 13-2 1.5C5.7 15.5 5 17.3 5 21h14c0-3.7-.7-5.5-2-6.5L15 13l-3 3-3-3Z"/><path d="m9 13 3 3 3-3M12 16v5"/></svg></button>
+        <button class="pill primary" id="closeGame" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
       </div>
       <div id="frameBox"></div>
     </div>
   </div>
+
+  <button id="feedbackTrigger" type="button" class="feedback-trigger" aria-haspopup="dialog" aria-controls="feedbackDialog" aria-keyshortcuts="F" title="Feedback (F)" hidden>
+    <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
+    <span>Feedback</span>
+  </button>
+
+  <dialog id="feedbackDialog" aria-labelledby="feedbackQuestion">
+    <div class="feedback-dialog-header">
+      <div class="feedback-brand">
+        <i class="fa-solid fa-gamepad" aria-hidden="true"></i>
+        <span>Movlygames feedback</span>
+      </div>
+      <button id="feedbackClose" class="feedback-close" type="button" aria-label="Close feedback">&times;</button>
+    </div>
+    <section id="feedbackRatingStep">
+      <h2 id="feedbackQuestion">How satisfied are you with the games available on Movlygames?</h2>
+      <fieldset class="feedback-ratings">
+        <legend class="feedback-visually-hidden">Choose your satisfaction level</legend>
+        <label class="feedback-rating-option">
+          <input type="radio" name="feedbackRating" value="5">
+          <i class="fa-regular fa-face-smile" aria-hidden="true"></i>
+          <span>Very satisfied</span>
+        </label>
+        <label class="feedback-rating-option">
+          <input type="radio" name="feedbackRating" value="4">
+          <i class="fa-regular fa-face-smile-beam" aria-hidden="true"></i>
+          <span>Somewhat satisfied</span>
+        </label>
+        <label class="feedback-rating-option">
+          <input type="radio" name="feedbackRating" value="3">
+          <i class="fa-regular fa-face-meh" aria-hidden="true"></i>
+          <span>Neither satisfied nor dissatisfied</span>
+        </label>
+        <label class="feedback-rating-option">
+          <input type="radio" name="feedbackRating" value="2">
+          <i class="fa-regular fa-face-frown" aria-hidden="true"></i>
+          <span>Somewhat dissatisfied</span>
+        </label>
+        <label class="feedback-rating-option">
+          <input type="radio" name="feedbackRating" value="1">
+          <i class="fa-regular fa-face-angry" aria-hidden="true"></i>
+          <span>Very dissatisfied</span>
+        </label>
+      </fieldset>
+      <div class="feedback-actions">
+        <button id="feedbackNext" class="feedback-primary" type="button" disabled>Next</button>
+      </div>
+    </section>
+    <section id="feedbackDetailsStep" hidden aria-labelledby="feedbackDetailsHeading">
+      <h2 id="feedbackDetailsHeading">What could we improve?</h2>
+      <label class="feedback-field" for="feedbackArea">
+        <span>Area of feedback <small>Optional</small></span>
+        <select id="feedbackArea">
+          <option value="">Choose an area</option>
+          <option value="Game selection">Game selection</option>
+          <option value="Performance">Performance</option>
+          <option value="Design & usability">Design &amp; usability</option>
+          <option value="Search & navigation">Search &amp; navigation</option>
+          <option value="Other">Other</option>
+        </select>
+      </label>
+      <label class="feedback-field" for="feedbackComment">
+        <span>Your comments <small>Optional</small></span>
+        <textarea id="feedbackComment" maxlength="2000" rows="4" placeholder="Tell us what went well or what we could improve."></textarea>
+      </label>
+      <div class="feedback-actions feedback-actions-split">
+        <button id="feedbackBack" class="feedback-secondary" type="button">Back</button>
+        <button id="feedbackSubmit" class="feedback-primary" type="button">Send feedback</button>
+      </div>
+    </section>
+    <section id="feedbackThanks" hidden aria-labelledby="feedbackThanksHeading">
+      <h2 id="feedbackThanksHeading">Thanks for helping improve Movlygames.</h2>
+      <p id="feedbackThanksMessage"></p>
+      <button id="feedbackDone" class="feedback-primary" type="button">Done</button>
+    </section>
+    <p id="feedbackStatus" class="feedback-status" role="status" aria-live="polite"></p>
+    <p id="feedbackPrivacy" class="feedback-privacy">We store your rating, optional feedback, page path, and active game title when applicable. We do not collect contact details or device identifiers; please avoid personal details in comments.</p>
+  </dialog>
+
+  <dialog id="announcementModal" aria-labelledby="announcementDialogTitle">
+    <div class="announcement-dialog-header">
+      <h2 id="announcementDialogTitle">Announcements</h2>
+      <button class="announcement-close" id="announcementClose" type="button" aria-label="Close announcements">&times;</button>
+    </div>
+    <div class="announcement-content" id="announcementContent"></div>
+  </dialog>
 
   <div id="fake">
     <div class="fk-bar"><span class="fk-menu">&#9776;</span><span class="fk-logo">Classroom</span></div>
@@ -192,9 +516,12 @@
     </div>
   </div>
 
-  <div id="cursorRing"></div>
-  <img id="cursor" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 2l7 19 3-8 8-3z' fill='%23fff' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E">
-
-  <script src="app.js?v=11"></script>
+  <script src="js/modules/game-catalog.js"></script>
+  <script src="js/modules/theme-settings.js"></script>
+  <script src="js/modules/feedback.js"></script>
+  <script src="js/modules/announcements.js"></script>
+  <script src="js/modules/auth.js"></script>
+  <script src="js/modules/profile.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
