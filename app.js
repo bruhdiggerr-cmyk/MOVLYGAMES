@@ -29,7 +29,8 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       let data = null;
       for (const url of GN.json) {
         try {
-          const res = await fetch(url);
+          const opts = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(8000) } : {};
+          const res = await fetch(url, opts);
           if (res.ok) { data = await res.json(); break; }
         } catch (e) {}
       }
@@ -91,6 +92,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
           player.classList.add('show');
           document.body.classList.add('playing');
           c.style.display = 'none';
+          ring.style.display = 'none';
           startPlayTimer(g.title);
           startFpsWatch(g);
           pushRecent(g.title);
@@ -244,7 +246,6 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     function timeAgo(iso) {
       const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
       if (sec < 60) return 'just now';
-      const u = [[60, 'min', 60], [3600, 'hour', 24], [86400, 'day', 30], [2592000, 'month', 12]];
       if (sec < 3600) return Math.floor(sec / 60) + ' min ago';
       if (sec < 86400) { const n = Math.floor(sec / 3600); return n + ' hour' + (n > 1 ? 's' : '') + ' ago'; }
       if (sec < 2592000) { const n = Math.floor(sec / 86400); return n + ' day' + (n > 1 ? 's' : '') + ' ago'; }
@@ -335,12 +336,13 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       player.classList.add('show');
       document.body.classList.add('playing');
       c.style.display = 'none';
+      ring.style.display = 'none';
     }
     const frameBox = document.getElementById('frameBox');
     document.getElementById('closeGame').onclick = () => {
       const old = document.getElementById('fpsErr'); if (old) old.remove();
       stopPlayTimer();
-      if (document.fullscreenElement) document.exitFullscreen();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       player.classList.remove('show');
       document.body.classList.remove('playing');
       frameBox.replaceChildren();
@@ -395,6 +397,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       t.loading = 'lazy';
       t.decoding = 'async';
       t.alt = '';
+      t.onerror = () => { t.style.opacity = '0'; };
       if (g.thumb) t.src = g.thumb;
       const n = document.createElement('div');
       n.className = 'name';
@@ -499,18 +502,37 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       { id: 'custom', name: 'Custom' }
     ];
     const origTitle = document.title;
-    function setIcon(href) {
-      let l = document.querySelector('link[rel~="icon"]');
-      if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
-      l.dataset.cloak = '1';
+    const origIcon = (document.querySelector('link[rel~="icon"]') || {}).href || '';
+    function setIcon(href, isCloak) {
+      document.querySelectorAll('link[rel*="icon"]').forEach(el => el.remove());
+      if (!href) return;
+      const l = document.createElement('link');
+      l.rel = 'icon';
+      if (isCloak) l.dataset.cloak = '1';
       l.href = href;
+      document.head.appendChild(l);
+    }
+    function normalizeIconUrl(val) {
+      const v = String(val || '').trim();
+      if (!v) return '';
+      if (/^(https?:|data:|blob:|\/)/i.test(v)) return v;
+      if (/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(v)) return fav(v);
+      return 'https://' + v;
     }
     function applyCloak(id) {
       const c = CLOAKS.find(x => x.id === id) || CLOAKS[0];
-      if (c.id === 'custom') { document.title = LS.get('cTitle', '') || origTitle; if (LS.get('cIcon', '')) setIcon(LS.get('cIcon', '')); }
-      else document.title = c.title || origTitle;
-      if (c.domain) setIcon(LOGOS[c.id] ? LOGO(LOGOS[c.id]) : fav(c.domain));
-      else { const l = document.querySelector('link[rel~="icon"]'); if (l && l.dataset.cloak) l.remove(); }
+      if (c.id === 'custom') {
+        document.title = LS.get('cTitle', '') || origTitle;
+        const customIcon = normalizeIconUrl(LS.get('cIcon', ''));
+        setIcon(customIcon || origIcon, !!customIcon);
+      } else if (c.id === 'none') {
+        document.title = origTitle;
+        setIcon(origIcon, false);
+      } else {
+        document.title = c.title || origTitle;
+        const primary = LOGOS[c.id] ? LOGO(LOGOS[c.id]) : fav(c.domain);
+        setIcon(primary, true);
+      }
       LS.set('cloak', c.id);
       document.querySelectorAll('#cloakOpts .tile').forEach(b => b.classList.toggle('on', b.dataset.id === c.id));
     }
@@ -530,7 +552,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     CLOAKS.forEach(c => {
       const b = document.createElement('button');
       b.className = 'tile'; b.type = 'button'; b.dataset.id = c.id;
-      const src = c.id === 'none' ? '' : (LOGOS[c.id] ? LOGO(LOGOS[c.id]) : fav(c.domain));
+      const src = (c.id === 'none' || c.id === 'custom') ? '' : (LOGOS[c.id] ? LOGO(LOGOS[c.id]) : fav(c.domain));
       b.innerHTML = (src ? '<img alt="" src="' + src + '">' : '<span class="noimg"></span>') + '<span>' + c.name + '</span>';
       const im = b.querySelector('img');
       if (im && c.domain) im.onerror = () => { im.onerror = null; im.src = fav(c.domain); };
@@ -629,20 +651,28 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     applyLeave();
 
     const panicInput = document.getElementById('panicKey');
+    const panicSaveBtn = document.getElementById('panicSave');
     let panicKey = LS.get('panic', '`');
     panicInput.value = panicKey;
-    document.getElementById('panicSave').onclick = () => {
-      if (panicInput.value) { panicKey = panicInput.value; LS.set('panic', panicKey); }
+    panicSaveBtn.onclick = () => {
+      if (panicInput.value) {
+        panicKey = panicInput.value;
+        LS.set('panic', panicKey);
+        panicSaveBtn.textContent = 'Saved';
+        setTimeout(() => { panicSaveBtn.textContent = 'Save'; }, 1200);
+      }
     };
 
     const appsBtn = document.getElementById('appsBtn');
+    const linksBtn = document.getElementById('linksBtn');
     const settingsBtn = document.getElementById('settingsBtn');
     const creditsBtn = document.getElementById('creditsBtn');
     function show(view) {
-      ['games', 'apps', 'settings', 'credits'].forEach(v => document.body.classList.toggle('view-' + v, view === v));
+      ['games', 'apps', 'links', 'settings', 'credits'].forEach(v => document.body.classList.toggle('view-' + v, view === v));
       homeBtn.classList.toggle('active', view === 'home');
       gamesBtn.classList.toggle('active', view === 'games');
       appsBtn.classList.toggle('active', view === 'apps');
+      linksBtn.classList.toggle('active', view === 'links');
       settingsBtn.classList.toggle('active', view === 'settings');
       creditsBtn.classList.toggle('active', view === 'credits');
       if (view === 'games') loadGames();
@@ -650,6 +680,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     homeBtn.onclick = () => show('home');
     gamesBtn.onclick = () => show('games');
     appsBtn.onclick = () => show('apps');
+    linksBtn.onclick = () => show('links');
     settingsBtn.onclick = () => show('settings');
     creditsBtn.onclick = () => show('credits');
 
@@ -664,6 +695,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       { target: '#gamesBtn', pad: 8, side: 'left', view: 'games', text: "The gamepad opens the library. Pick any game and it plays in a window you can make fullscreen or pop into about:blank." },
       { target: '#games', pad: 0, side: 'page', view: 'games', text: "Search for a game up top, or scroll through the whole list. Click a card to play." },
       { target: '#appsBtn', pad: 8, side: 'left', view: 'apps', text: "Apps lives here. It's empty for now." },
+      { target: '#linksBtn', pad: 8, side: 'left', view: 'links', text: "Link Finder lives here. Check back soon!" },
       { target: '#settingsBtn', pad: 8, side: 'left', view: 'settings', text: "Settings is where you pick a theme, disguise the tab as Google Classroom, and set a panic key." },
       { target: '#settings', pad: 0, side: 'page', view: 'settings', text: "Try a theme or a tab disguise now. Your choices are saved." },
       { target: '#creditsBtn', pad: 8, side: 'left', view: 'credits', text: "Credits shows who made the site." }
@@ -805,10 +837,13 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
 
     document.getElementById('cTitle').value = LS.get('cTitle', '');
     document.getElementById('cIcon').value = LS.get('cIcon', '');
-    document.getElementById('cApply').onclick = () => {
+    const cApplyBtn = document.getElementById('cApply');
+    cApplyBtn.onclick = () => {
       LS.set('cTitle', document.getElementById('cTitle').value.trim());
       LS.set('cIcon', document.getElementById('cIcon').value.trim());
       applyCloak('custom');
+      cApplyBtn.textContent = 'Applied';
+      setTimeout(() => { cApplyBtn.textContent = 'Apply custom'; }, 1200);
     };
 
     const curOn = () => LS.get('cursorOff', '0') !== '1';
@@ -843,8 +878,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       try { localStorage.clear(); } catch (e) {}
       location.reload();
     };
-  
-    
+
     const timePlayedValEl = document.getElementById('timePlayedVal');
     let activeGameTitle = null;
     let playInterval = null;
@@ -896,7 +930,6 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     window.addEventListener('beforeunload', stopPlayTimer);
     updateTimePlayedUI();
 
-    
     const continueGrid = document.getElementById('continueGrid');
     const continueEmpty = document.getElementById('continueEmpty');
     const continueCount = document.getElementById('continueCount');
@@ -916,7 +949,6 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       }
     }
 
-    
     const homeSearchWrap = document.getElementById('homeSearchWrap');
     const homeSearchEl = document.getElementById('homeSearch');
     const homeSearchClear = document.getElementById('homeSearchClear');
@@ -946,7 +978,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
         return;
       }
       const ql = q.toLowerCase();
-      
+
       const starts = [];
       const contains = [];
       for (const g of allGames) {
@@ -968,22 +1000,23 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
         return;
       }
       const frag = document.createDocumentFragment();
-      currentMatches.forEach((g, idx) => {
+      currentMatches.forEach((g) => {
         const item = document.createElement('div');
         item.className = 'sug-item';
         item.setAttribute('role', 'option');
         const img = document.createElement('img');
         img.className = 'sug-icon';
         img.alt = '';
+        img.onerror = () => { img.style.opacity = '0'; };
         if (g.thumb) img.src = g.thumb;
         const name = document.createElement('div');
         name.className = 'sug-name';
         name.innerHTML = highlightMatch(g.title, q);
-        const hint = document.createElement('div');
-        hint.className = 'sug-hint';
+        const hintEl = document.createElement('div');
+        hintEl.className = 'sug-hint';
         const played = getGamePlaySec(g.title);
-        hint.textContent = played >= 60 ? formatDuration(played) + ' played' : 'Play';
-        item.append(img, name, hint);
+        hintEl.textContent = played >= 60 ? formatDuration(played) + ' played' : 'Play';
+        item.append(img, name, hintEl);
         item.onmousedown = e => {
           e.preventDefault();
           closeSuggestions();
@@ -1048,7 +1081,6 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       if (!homeSearchWrap.contains(e.target)) closeSuggestions();
     });
 
-    
     loadGames();
 
     const RAW = 'https://raw.githubusercontent.com/bruhdiggerr-cmyk/MOVLYGAMES/main/';
