@@ -201,3 +201,8 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+
+.auth-turnstile {
+  margin-top: 2px;
+  overflow: hidden;
+}
