@@ -2,7 +2,7 @@
   const AUTH_CONFIG = {
     provider: 'supabase',
     supabaseUrl: 'https://dopzjlfdtykcsjvkulaj.supabase.co',
-    supabaseAnonKey: '',
+    supabaseAnonKey: 'sb_publishable_OHSAB48yQgLLQEIs8HCPJg_qk5SO8Uz',
     turnstileSiteKey: '',
     firebaseApiKey: ''
   };
@@ -50,11 +50,16 @@
 
   function supabaseHeaders(accessToken) {
     const key = AUTH_CONFIG.supabaseAnonKey.trim();
-    return {
+    const headers = {
       'Content-Type': 'application/json',
-      apikey: key,
-      Authorization: 'Bearer ' + (accessToken || key)
+      apikey: key
     };
+    if (accessToken) {
+      headers.Authorization = 'Bearer ' + accessToken;
+    } else if (!key.startsWith('sb_publishable_')) {
+      headers.Authorization = 'Bearer ' + key;
+    }
+    return headers;
   }
 
   async function parseJsonSafe(res) {
