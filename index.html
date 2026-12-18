@@ -10,13 +10,162 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <link rel="stylesheet" href="css/theme-tokens.css" data-app-stylesheet>
-<link rel="stylesheet" href="css/base.css" data-app-stylesheet>
+<link rel="stylesheet" href="css/base.css?v=3" data-app-stylesheet>
 <link rel="stylesheet" href="css/background-effects.css" data-app-stylesheet>
 <link rel="stylesheet" href="css/profile.css" data-app-stylesheet>
 <link rel="stylesheet" href="css/game-player.css" data-app-stylesheet>
 <link rel="stylesheet" href="css/feedback.css" data-app-stylesheet>
+<style id="partners-inline-style">
+  #partners {
+    position: fixed;
+    top: 20px;
+    left: 28px;
+    right: 120px;
+    bottom: 20px;
+    overflow-y: auto;
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+    padding: 0 4px 24px 0;
+  }
+  body.view-partners #partners { display: flex; }
+  body.view-partners #home { display: none; }
+  .partners-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  #partners h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+  }
+  .partners-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+    width: 100%;
+    max-width: 960px;
+  }
+  .partner-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+    min-width: 0;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .partner-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .partner-avatar {
+    width: 56px;
+    height: 56px;
+    flex: none;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: lowercase;
+    letter-spacing: 0.02em;
+    user-select: none;
+  }
+  .partner-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+  .partner-info h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .partner-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--accent);
+    text-decoration: none;
+    min-width: 0;
+  }
+  .partner-link span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .partner-link:hover { text-decoration: underline; }
+  .partner-link-unknown {
+    color: var(--text);
+    opacity: 0.55;
+    cursor: default;
+  }
+  .partner-link-unknown:hover { text-decoration: none; }
+  @media (max-width: 720px) {
+    #partners { left: 16px; right: 100px; }
+    .partners-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+<style id="movly-error-overlay-style">
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden !important;
+    background: var(--bg, #0b1626);
+    color: var(--text, #eef4ff);
+    font-family: "Poppins", system-ui, sans-serif;
+  }
+  body > *:not(#movlyErrorOverlay) {
+    display: none !important;
+  }
+  #movlyErrorOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--bg, #0b1626);
+  }
+  .movly-error-card {
+    width: min(480px, 100%);
+    padding: 32px 28px;
+    border-radius: 18px;
+    border: 1px solid var(--line, rgba(255,255,255,0.14));
+    background: var(--panel, #122238);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    text-align: center;
+  }
+  .movly-error-card p {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--text, #eef4ff);
+  }
+</style>
 </head>
 <body>
+  <div id="movlyErrorOverlay" role="alertdialog" aria-modal="true" aria-live="assertive">
+    <div class="movly-error-card">
+      <p>uh oh seems like there was an error in movlygames code! please be patient while our dev team fixes the error</p>
+    </div>
+  </div>
   <header class="site-header">
     <div class="home-header-shortcuts" role="group" aria-label="Account shortcuts">
       <div class="profile-menu-wrap" id="profileMenuWrap">
@@ -588,13 +737,13 @@
     </div>
   </div>
 
-  <script src="js/modules/cors-proxy.js"></script>
-  <script src="js/modules/game-catalog.js"></script>
+  <script src="js/modules/cors-proxy.js?v=3"></script>
+  <script src="js/modules/game-catalog.js?v=3"></script>
   <script src="js/modules/theme-settings.js"></script>
   <script src="js/modules/feedback.js"></script>
   <script src="js/modules/announcements.js"></script>
   <script src="js/modules/auth.js"></script>
   <script src="js/modules/profile.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>
