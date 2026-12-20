@@ -3,53 +3,18 @@ const FEEDBACK_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxXp7KYt_4
 
 const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } },
                  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
-    window.MovlyModules = window.MovlyModules || {};
-    if (!window.MovlyModules.corsProxy) {
-      const _PROXIES = [
-        url => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
-        url => 'https://corsproxy.io/?url=' + encodeURIComponent(url),
-        url => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url)
-      ];
-      const _fetchT = (url, options, ms) => {
-        if (typeof AbortController === 'undefined') return fetch(url, options);
-        const c = new AbortController();
-        const t = setTimeout(() => c.abort(), ms);
-        return fetch(url, Object.assign({}, options || {}, { signal: c.signal })).finally(() => clearTimeout(t));
-      };
-      window.MovlyModules.corsProxy = {
-        PROXIES: _PROXIES,
-        toProxyUrl: (url, i) => (/^https?:\/\//i.test(url) && _PROXIES[i || 0]) ? _PROXIES[i || 0](url) : url,
-        fetchWithProxy: async (url, options, timeoutMs) => {
-          const ms = timeoutMs || 7000;
-          if (/^https?:\/\//i.test(url)) {
-            for (let i = 0; i < _PROXIES.length; i++) {
-              try {
-                const res = await _fetchT(_PROXIES[i](url), options, ms);
-                if (res.ok) return { res, url, proxied: true };
-              } catch (e) {}
-            }
-          }
-          return { res: await _fetchT(url, options, ms), url, proxied: false };
-        },
-        injectBase: (html, url) => {
-          const base = String(url || '').replace(/[^/]*$/, '');
-          if (!base || /<base\b[^>]*>/i.test(html)) return html;
-          const safeBase = base.replace(/[&"<>]/g, ch => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' }[ch]));
-          const baseTag = '<base href="' + safeBase + '">';
-          if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, m => m + baseTag);
-          if (/^\s*<!doctype\b[^>]*>/i.test(html)) return html.replace(/^(\s*<!doctype\b[^>]*>)/i, '$1' + baseTag);
-          return baseTag + html;
-        }
-      };
-    }
     const { fetchWithProxy, injectBase } = window.MovlyModules.corsProxy;
     const { loadGn, gnCandidates, gnClean } = window.MovlyModules.gameCatalog;
 
     const gridEl = document.getElementById('grid');
     const statusEl = document.getElementById('status');
     const gamesBtn = document.getElementById('gamesBtn');
+    const dashboardTimePlayed = document.getElementById('dashboardTimePlayed');
+    const dashboardTopGame = document.getElementById('dashboardTopGame');
+    const dashboardContinue = document.getElementById('dashboardContinue');
     const player = document.getElementById('player');
     let gamesLoaded = false;
+    let gamesLoadAttempted = false;
     let gamesLoadPromise = null;
 
     let current = null;
@@ -132,6 +97,9 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     const mineEl = document.getElementById('mine'), mineGrid = document.getElementById('mineGrid');
     const libraryRecentGrid = document.getElementById('libraryRecentGrid');
     const libraryMineGrid = document.getElementById('libraryMineGrid');
+    const libraryMineViewAll = document.getElementById('libraryMineViewAll');
+    const LIBRARY_FAVORITES_PREVIEW_LIMIT = 16;
+    let libraryMineExpanded = false;
     const searchEl = document.getElementById('search');
     let allGames = [];
     const jget = k => { try { const v = JSON.parse(LS.get(k, '[]')); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
@@ -155,7 +123,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       button.title = label;
     }
     function pushRecent(title) {
-      jset('recent', [title, ...jget('recent').filter(t => t !== title)].slice(0, 8));
+      jset('recent', [title, ...jget('recent').filter(t => t !== title)].slice(0, 16));
       renderRows();
     }
     function card(g) {
@@ -202,20 +170,123 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       list.forEach(g => frag.appendChild(card(g)));
       el.replaceChildren(frag);
     }
+    function getRecentGame() {
+      const recentTitle = jget('recent')[0];
+      if (!recentTitle) return null;
+      const normalizedTitle = String(recentTitle).toLowerCase().replace(/[^a-z0-9]/g, '');
+      return allGames.find(game =>
+        game.title === recentTitle ||
+        game.title.toLowerCase().replace(/[^a-z0-9]/g, '') === normalizedTitle
+      ) || null;
+    }
+    function updateDashboardPanel() {
+      dashboardTimePlayed.textContent = document.getElementById('timePlayedVal').textContent;
+      dashboardTopGame.textContent = document.getElementById('topGameTitle').textContent;
+      const recentTitle = jget('recent')[0];
+      const recentGame = getRecentGame();
+      dashboardContinue.disabled = !recentGame || !recentGame.file;
+      dashboardContinue.textContent = recentGame
+        ? 'Continue ' + recentGame.title
+        : recentTitle
+          ? gamesLoadAttempted && !gamesLoadPromise ? 'Recent game unavailable' : 'Loading recent game...'
+          : 'No recent games yet';
+    }
+    function snapGridToNearestRow() {
+      const currentTop = gridEl.scrollTop;
+      const scrollPaddingTop = parseFloat(getComputedStyle(gridEl).scrollPaddingTop) || 0;
+      const gridTop = gridEl.getBoundingClientRect().top + gridEl.clientTop;
+      let nearestTop = currentTop;
+      let nearestDistance = Infinity;
+
+      for (const game of gridEl.children) {
+        if (game.style.display === 'none') continue;
+        const rowTop = currentTop + game.getBoundingClientRect().top - gridTop - scrollPaddingTop;
+        const distance = Math.abs(rowTop - currentTop);
+        if (distance < nearestDistance) {
+          nearestTop = rowTop;
+          nearestDistance = distance;
+        }
+      }
+
+      gridEl.scrollTo({
+        top: Math.max(0, nearestTop),
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+      });
+    }
+    let middleButtonHeld = false;
+    let middleScrollIdleTimer = 0;
+    function finishMiddleScroll() {
+      if (middleButtonHeld) return;
+      window.clearTimeout(middleScrollIdleTimer);
+      middleScrollIdleTimer = 0;
+      if (!gridEl.classList.contains('middle-autoscrolling')) return;
+      gridEl.classList.remove('middle-autoscrolling');
+      snapGridToNearestRow();
+    }
+    function scheduleMiddleSnap() {
+      window.clearTimeout(middleScrollIdleTimer);
+      if (!middleButtonHeld && gridEl.classList.contains('middle-autoscrolling')) {
+        middleScrollIdleTimer = window.setTimeout(finishMiddleScroll, 350);
+      }
+    }
+    function beginMiddleScroll() {
+      window.clearTimeout(middleScrollIdleTimer);
+      middleScrollIdleTimer = 0;
+      middleButtonHeld = true;
+      gridEl.classList.add('middle-autoscrolling');
+    }
+    document.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' && event.button === 1 && gridEl.contains(event.target)) {
+        beginMiddleScroll();
+      }
+    });
+    document.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse' || !(event.buttons & 4)) return;
+      const rect = gridEl.getBoundingClientRect();
+      if (event.clientX >= rect.left && event.clientX <= rect.right &&
+          event.clientY >= rect.top && event.clientY <= rect.bottom) {
+        beginMiddleScroll();
+      }
+    });
+    document.addEventListener('pointerup', event => {
+      if (event.pointerType !== 'mouse' || event.button !== 1) return;
+      middleButtonHeld = false;
+      scheduleMiddleSnap();
+    });
+    document.addEventListener('pointercancel', event => {
+      if (event.pointerType !== 'mouse' || !middleButtonHeld) return;
+      middleButtonHeld = false;
+      scheduleMiddleSnap();
+    });
+    gridEl.addEventListener('scroll', scheduleMiddleSnap, { passive: true });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !gridEl.classList.contains('middle-autoscrolling')) return;
+      middleButtonHeld = false;
+      finishMiddleScroll();
+    });
     function renderRows() {
       const byTitle = new Map(allGames.map(g => [g.title, g]));
       const rec = jget('recent').map(t => byTitle.get(t)).filter(Boolean);
       const mine = jget('starred').map(t => byTitle.get(t)).filter(Boolean);
       const favs = allGames.filter(g => FAVORITES.some(f => g.title.toLowerCase().replace(/[^a-z0-9]/g, '').includes(f)));
-      fill(recentGrid, rec); recentEl.style.display = rec.length ? 'block' : 'none';
-      fill(mineGrid, mine); mineEl.style.display = mine.length ? 'block' : 'none';
+      fill(recentGrid, rec.slice(0, 5)); recentEl.style.display = rec.length ? 'block' : 'none';
+      fill(mineGrid, mine); mineEl.style.display = mine.length && !searchEl.value.trim() ? 'block' : 'none';
       fill(favsGrid, favs); favsEl.style.display = favs.length ? 'block' : 'none';
       fill(libraryRecentGrid, rec);
-      fill(libraryMineGrid, mine);
+      if (mine.length <= LIBRARY_FAVORITES_PREVIEW_LIMIT) libraryMineExpanded = false;
+      fill(libraryMineGrid, libraryMineExpanded ? mine : mine.slice(0, LIBRARY_FAVORITES_PREVIEW_LIMIT));
+      libraryMineViewAll.hidden = mine.length <= LIBRARY_FAVORITES_PREVIEW_LIMIT;
+      libraryMineViewAll.textContent = libraryMineExpanded ? 'Show less' : 'View all';
+      libraryMineViewAll.setAttribute('aria-expanded', String(libraryMineExpanded));
       document.getElementById('libraryRecentEmpty').style.display = rec.length ? 'none' : 'flex';
       document.getElementById('libraryMineEmpty').style.display = mine.length ? 'none' : 'flex';
       renderContinuePlaying(byTitle);
+      updateDashboardPanel();
     }
+    libraryMineViewAll.addEventListener('click', () => {
+      libraryMineExpanded = !libraryMineExpanded;
+      renderRows();
+    });
     function applyFilter() {
       const q = searchEl.value.trim().toLowerCase();
       let n = 0;
@@ -225,6 +296,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
         if (hit) n++;
       }
       rowsEl.style.display = q ? 'none' : '';
+      mineEl.style.display = q || !mineGrid.children.length ? 'none' : 'block';
       statusEl.textContent = q ? n + ' found' : allGames.length + ' games';
     }
     searchEl.addEventListener('input', applyFilter);
@@ -246,6 +318,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     async function loadGames() {
       if (gamesLoaded) return;
       if (gamesLoadPromise) return gamesLoadPromise;
+      gamesLoadAttempted = true;
       const retryGamesBtn = document.getElementById('retryGames');
       retryGamesBtn.hidden = true;
       statusEl.textContent = "Loading games...";
@@ -310,6 +383,8 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     const partnersBtn = document.getElementById('partnersBtn');
     const settingsBtn = document.getElementById('settingsBtn');
     const dashboardBtn = document.getElementById('dashboardBtn');
+    const dashboardPanel = document.getElementById('dashboardPanel');
+    const homeBtn = document.getElementById('homeBtn');
     const homeProfileShortcut = document.getElementById('homeProfileShortcut');
     const homeLibraryShortcut = document.getElementById('homeLibraryShortcut');
     const siteUtilityDropdowns = Array.from(document.querySelectorAll('.site-utility-dropdown'));
@@ -401,17 +476,39 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       closeDropdown: () => {},
       prepareProfileExit: () => true
     };
+    function closeDashboard(restoreFocus = false) {
+      dashboardPanel.hidden = true;
+      dashboardBtn.classList.remove('active');
+      dashboardBtn.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) dashboardBtn.focus();
+    }
+    function toggleDashboard() {
+      const open = dashboardPanel.hidden;
+      dashboardPanel.hidden = !open;
+      dashboardBtn.classList.toggle('active', open);
+      dashboardBtn.setAttribute('aria-expanded', String(open));
+      if (!open) return;
+      siteUtilityDropdowns.forEach(menu => { menu.open = false; });
+      profileController.closeDropdown();
+      updateDashboardPanel();
+      if (jget('recent').length && !gamesLoaded) loadGames().then(updateDashboardPanel);
+    }
     function show(view) {
       if (view === 'credits' && !profileController.isSignedIn()) {
         profileController.openDropdown();
         return;
       }
       if (view !== 'credits' && document.body.classList.contains('view-credits') && !profileController.prepareProfileExit()) return;
+      closeDashboard();
       siteUtilityDropdowns.forEach(menu => { menu.open = false; });
       profileController.closeDropdown();
       if (view !== 'apps') closeFoqo();
+      if (view !== 'games' && gridEl.classList.contains('middle-autoscrolling')) {
+        middleButtonHeld = false;
+        finishMiddleScroll();
+      }
       ['logs', 'games', 'library', 'apps', 'partners', 'settings', 'credits'].forEach(v => document.body.classList.toggle('view-' + v, view === v));
-      dashboardBtn.classList.toggle('active', view === 'home');
+      homeBtn.classList.toggle('active', view === 'home');
       newsBtn.classList.toggle('active', view === 'logs');
       gamesBtn.classList.toggle('active', view === 'games');
       homeLibraryShortcut.classList.toggle('active', view === 'library');
@@ -426,12 +523,35 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     appsBtn.onclick = () => show('apps');
     partnersBtn.onclick = () => show('partners');
     settingsBtn.onclick = () => show('settings');
-    dashboardBtn.onclick = () => show('home');
+    dashboardBtn.onclick = toggleDashboard;
+    document.getElementById('dashboardClose').onclick = () => closeDashboard(true);
+    dashboardContinue.onclick = () => {
+      const recentGame = getRecentGame();
+      if (!recentGame || !recentGame.file) {
+        updateDashboardPanel();
+        return;
+      }
+      closeDashboard();
+      openGame(recentGame);
+    };
+    document.getElementById('dashboardOpenGames').onclick = () => show('games');
+    document.getElementById('dashboardOpenLibrary').onclick = () => show('library');
+    document.addEventListener('pointerdown', event => {
+      if (dashboardPanel.hidden || !(event.target instanceof Node)) return;
+      if (!dashboardPanel.contains(event.target) && !dashboardBtn.contains(event.target)) closeDashboard();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !dashboardPanel.hidden) closeDashboard(true);
+    });
+    homeBtn.onclick = () => show('home');
     homeLibraryShortcut.onclick = () => show('library');
     siteUtilityDropdowns.forEach(menu => menu.querySelector('summary').addEventListener('click', () => {
-      if (!menu.open) siteUtilityDropdowns.forEach(otherMenu => {
-        if (otherMenu !== menu) otherMenu.open = false;
-      });
+      if (!menu.open) {
+        closeDashboard();
+        siteUtilityDropdowns.forEach(otherMenu => {
+          if (otherMenu !== menu) otherMenu.open = false;
+        });
+      }
     }));
 
     profileController = window.MovlyModules.initProfile({
@@ -442,7 +562,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     });
 
     const island = newsBtn.closest('.sidebar');
-    const islandViews = [newsBtn, gamesBtn, appsBtn, partnersBtn, settingsBtn];
+    const islandViews = [homeBtn, newsBtn, gamesBtn, appsBtn, partnersBtn, settingsBtn];
     island.addEventListener('wheel', e => {
       if (!e.deltaY) return;
       e.preventDefault();
@@ -578,7 +698,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     const gotit = document.getElementById('gotit');
     const STEPS = [
       { target: '.sidebar', pad: 6, side: 'left', text: "This is the sidebar. GitHub Update Logs, games, apps, and settings are one click away." },
-      { target: '#dashboardBtn', pad: 6, side: 'below-right', view: 'home', text: "Dashboard takes you back to the home screen with your stats and recently played games." },
+      { target: '#homeBtn', pad: 8, side: 'left', view: 'home', text: "Home is your homepage for announcements, play stats, and recently played games." },
       { target: '#newsBtn', pad: 8, side: 'left', view: 'logs', text: "GitHub Update Logs opens the latest commits and changes made to the site." },
       { target: '#gamesBtn', pad: 8, side: 'left', view: 'games', text: "Games opens the full catalog. Pick any game to play it in a window, fullscreen, or about:blank." },
       { target: '#homeLibraryShortcut', pad: 6, side: 'below-left', view: 'library', text: "Favorites opens Your Library, keeping your recently played and favorite games together." },
