@@ -1,4 +1,4 @@
-# welcome to molvy!
-The best place for UBG & Web Apps!
+# update coming soon
+our dev team is working on an update
 
-0.1.0 introduces working games & some general styling fixes, i hope you enjoy :)
+stay tooned!
