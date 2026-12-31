@@ -19,7 +19,7 @@
 .profile-edit-button, .profile-cancel-button { padding: 9px 13px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
 .profile-edit-button { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .profile-edit-button:hover, .profile-cancel-button:hover { border-color: var(--accent); }
-.profile-view-about { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.profile-view-about { margin-top: 22px; padding-top: 18px; }
 .profile-view-about p { margin: 8px 0 0; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
 .profile-view-meta { margin: 16px 0 0; font-size: 12px; opacity: 0.55; }
 .profile-card-heading { margin-bottom: 18px; }

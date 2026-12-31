@@ -15,20 +15,42 @@
     if (typeof AbortController === 'undefined') return fetch(url, options);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const externalSignal = options && options.signal;
+    const abort = () => controller.abort();
+    if (externalSignal) {
+      if (externalSignal.aborted) controller.abort();
+      else externalSignal.addEventListener('abort', abort, { once: true });
+    }
     const opts = Object.assign({}, options || {}, { signal: controller.signal });
-    return fetch(url, opts).finally(() => clearTimeout(timer));
+    return fetch(url, opts).finally(() => {
+      clearTimeout(timer);
+      if (externalSignal) externalSignal.removeEventListener('abort', abort);
+    });
   }
 
   async function fetchWithProxy(url, options, timeoutMs) {
     const ms = timeoutMs || 7000;
     const isHttp = /^https?:\/\//i.test(url);
+    let directResponse = null;
+    let directError = null;
     if (isHttp) {
+      try {
+        directResponse = await fetchWithTimeout(url, options, Math.min(ms, 3000));
+        if (directResponse.ok) return { res: directResponse, url, proxied: false };
+      } catch (e) {
+        directError = e;
+      }
+      if (options && options.signal && options.signal.aborted) throw directError;
       for (let i = 0; i < PROXIES.length; i++) {
         try {
           const res = await fetchWithTimeout(PROXIES[i](url), options, ms);
           if (res.ok) return { res, url, proxied: true };
-        } catch (e) {}
+        } catch (e) {
+          if (options && options.signal && options.signal.aborted) throw e;
+        }
       }
+      if (directResponse) return { res: directResponse, url, proxied: false };
+      if (directError) throw directError;
     }
     const res = await fetchWithTimeout(url, options, ms);
     return { res, url, proxied: false };

@@ -1,0 +1,5 @@
+{
+  "rules": [
+    { "action": "apps", "match": { "id": 253 }, "note": "Chat Bot AI (A.I GPT)" }
+  ]
+}

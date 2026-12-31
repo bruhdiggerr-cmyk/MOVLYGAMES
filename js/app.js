@@ -6,89 +6,83 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     const { fetchWithProxy, injectBase } = window.MovlyModules.corsProxy;
     const { loadGn, gnCandidates, gnClean } = window.MovlyModules.gameCatalog;
 
+    async function loadVersionInfo() {
+      const versionLabel = document.getElementById('siteVersionLabel');
+      const currentVersion = document.getElementById('siteCurrentVersion');
+      const versionHistory = document.getElementById('siteVersionHistory');
+
+      try {
+        const response = await fetch('version.json', { cache: 'no-cache' });
+        if (!response.ok) throw new Error('version.json returned HTTP ' + response.status + '.');
+        const data = await response.json();
+        const validUpdates = data && Array.isArray(data.updates) && data.updates.every(update =>
+          update && typeof update.version === 'string' && typeof update.description === 'string'
+        );
+        if (!data || typeof data.version !== 'string' || !data.version.trim() || !validUpdates) {
+          throw new Error('version.json must include a version and an updates array with version and description fields.');
+        }
+
+        versionLabel.textContent = data.version;
+        currentVersion.textContent = data.version;
+        const entries = data.updates.map(update => {
+          const entry = document.createElement('div');
+          entry.className = 'site-update-entry';
+          const version = document.createElement('strong');
+          version.textContent = update.version;
+          const description = document.createElement('span');
+          description.textContent = update.description;
+          entry.append(version, description);
+          return entry;
+        });
+        versionHistory.replaceChildren(...entries);
+      } catch (error) {
+        console.error('Failed to load version data from version.json:', error);
+        versionLabel.textContent = 'Unavailable';
+        currentVersion.textContent = 'Unavailable';
+        versionHistory.textContent = 'Version information could not be loaded.';
+      }
+    }
+
+    loadVersionInfo();
+
+    document.addEventListener('dragstart', event => {
+      if (event.target instanceof HTMLImageElement) event.preventDefault();
+    });
+
     const gridEl = document.getElementById('grid');
     const statusEl = document.getElementById('status');
     const gamesBtn = document.getElementById('gamesBtn');
-    const dashboardTimePlayed = document.getElementById('dashboardTimePlayed');
-    const dashboardTopGame = document.getElementById('dashboardTopGame');
     const dashboardContinue = document.getElementById('dashboardContinue');
     const player = document.getElementById('player');
+    const frameBox = document.getElementById('frameBox');
+    const feedbackTrigger = document.getElementById('feedbackTrigger');
+    const gameState = { current: null };
+    const gamePlayer = window.MovlyModules.initGamePlayer({
+      fetchWithProxy,
+      gnCandidates,
+      gnClean,
+      injectBase,
+      frameBox,
+      player,
+      feedbackTrigger,
+      winTitle: document.getElementById('winTitle'),
+      state: gameState,
+      onGameStarted: title => {
+        startPlayTimer(title);
+        pushRecent(title);
+      },
+      onGameOpenedInTab: title => pushRecent(title),
+      getOpenMode: () => ({
+        target: LS.get('openIn', 'preview'),
+        destination: LS.get('openInDestination', 'normal')
+      }),
+      stopPlayTimer,
+      panicHandler
+    });
+    const openGame = gamePlayer.openGame;
     let gamesLoaded = false;
     let gamesLoadAttempted = false;
     let gamesLoadPromise = null;
-
-    let current = null;
-    const feedbackTrigger = document.getElementById('feedbackTrigger');
-    async function openGame(g) {
-      current = null;
-      feedbackTrigger.hidden = true;
-      for (const u of gnCandidates(g.file)) {
-        try {
-          const { res } = await fetchWithProxy(u);
-          if (!res.ok) continue;
-          const rawHtml = await res.text();
-          const html = gnClean(rawHtml);
-          const docHtml = injectBase(html, u);
-          current = { title: g.title, url: u, doc: docHtml };
-          feedbackTrigger.hidden = false;
-          const f = document.createElement('iframe');
-          f.allow = "fullscreen; autoplay; gamepad";
-          f.srcdoc = current.doc;
-          f.onload = () => { try { f.contentWindow.document.addEventListener('keydown', panicHandler); } catch (e) {} };
-          frameBox.replaceChildren(f);
-          document.getElementById('winTitle').textContent = g.title;
-          player.classList.add('show');
-          document.body.classList.add('playing');
-          startPlayTimer(g.title);
-          pushRecent(g.title);
-          return;
-        } catch (e) {}
-      }
-      showError(g);
-    }
-    function showError(g) {
-      current = null;
-      feedbackTrigger.hidden = true;
-      const d = document.createElement('div');
-      d.className = 'err';
-      d.innerHTML = '<p>This game would not load.</p>';
-      const r = document.createElement('button'); r.className = 'pill primary'; r.type = 'button'; r.textContent = 'Retry';
-      r.onclick = () => openGame(g);
-      const n = document.createElement('button'); n.className = 'pill'; n.type = 'button'; n.textContent = 'Open in new tab';
-      n.onclick = () => window.open(g.file, '_blank', 'noopener');
-      d.append(r, n);
-      frameBox.replaceChildren(d);
-      document.getElementById('winTitle').textContent = g.title;
-      player.classList.add('show');
-      document.body.classList.add('playing');
-    }
-    const frameBox = document.getElementById('frameBox');
-    document.getElementById('closeGame').onclick = () => {
-      stopPlayTimer();
-      if (document.fullscreenElement) document.exitFullscreen();
-      player.classList.remove('show');
-      document.body.classList.remove('playing');
-      frameBox.replaceChildren();
-      current = null;
-      feedbackTrigger.hidden = true;
-    };
-    document.getElementById('fsGame').onclick = () => {
-      const f = frameBox.querySelector('iframe');
-      if (f && f.requestFullscreen) f.requestFullscreen();
-    };
-    document.getElementById('blankGame').onclick = () => {
-      if (!current) return;
-      const w = window.open('about:blank', '_blank');
-      if (!w) return;
-      w.document.title = document.title;
-      w.document.body.style.cssText = 'margin:0;background:#000';
-      const f = w.document.createElement('iframe');
-      f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
-      f.allow = 'fullscreen; autoplay; gamepad';
-      f.srcdoc = current.doc;
-      w.document.body.appendChild(f);
-      document.getElementById('closeGame').click();
-    };
 
     const FAVORITES = ["gladihoppers"];
     const rowsEl = document.getElementById('rows');
@@ -98,10 +92,14 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     const libraryRecentGrid = document.getElementById('libraryRecentGrid');
     const libraryMineGrid = document.getElementById('libraryMineGrid');
     const libraryMineViewAll = document.getElementById('libraryMineViewAll');
+    const LIBRARY_RECENT_LIMIT = 16;
     const LIBRARY_FAVORITES_PREVIEW_LIMIT = 16;
     let libraryMineExpanded = false;
     const searchEl = document.getElementById('search');
     let allGames = [];
+    let appAssets = [];
+    let loadedAssets = [];
+    const playableAssets = () => allGames.concat(appAssets);
     const jget = k => { try { const v = JSON.parse(LS.get(k, '[]')); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
     const jset = (k, v) => LS.set(k, JSON.stringify(v));
 
@@ -126,7 +124,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       jset('recent', [title, ...jget('recent').filter(t => t !== title)].slice(0, 16));
       renderRows();
     }
-    function card(g) {
+    function card(g, starredTitles, playMap) {
       const a = document.createElement('div');
       a.className = 'game';
       a.dataset.n = g.title.toLowerCase();
@@ -141,7 +139,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       n.className = 'name';
       n.textContent = g.title;
       const st = document.createElement('button');
-      const on = jget('starred').includes(g.title);
+      const on = starredTitles.has(g.title);
       st.className = 'star';
       st.type = 'button';
       st.dataset.t = g.title;
@@ -154,7 +152,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       starIcon.appendChild(starPath);
       st.appendChild(starIcon);
       st.onclick = e => { e.stopPropagation(); toggleStar(g.title); };
-      const gSec = getGamePlaySec(g.title);
+      const gSec = getGamePlaySec(g.title, playMap);
       if (gSec >= 60) {
         const b = document.createElement('span');
         b.className = 'time-badge';
@@ -165,23 +163,23 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       }
       return a;
     }
-    function fill(el, list) {
+    function fill(el, list, starredTitles, playMap) {
+      if (!starredTitles) starredTitles = new Set(jget('starred'));
+      if (!playMap) playMap = getGamePlayMap();
       const frag = document.createDocumentFragment();
-      list.forEach(g => frag.appendChild(card(g)));
+      list.forEach(g => frag.appendChild(card(g, starredTitles, playMap)));
       el.replaceChildren(frag);
     }
     function getRecentGame() {
       const recentTitle = jget('recent')[0];
       if (!recentTitle) return null;
       const normalizedTitle = String(recentTitle).toLowerCase().replace(/[^a-z0-9]/g, '');
-      return allGames.find(game =>
+      return playableAssets().find(game =>
         game.title === recentTitle ||
         game.title.toLowerCase().replace(/[^a-z0-9]/g, '') === normalizedTitle
       ) || null;
     }
     function updateDashboardPanel() {
-      dashboardTimePlayed.textContent = document.getElementById('timePlayedVal').textContent;
-      dashboardTopGame.textContent = document.getElementById('topGameTitle').textContent;
       const recentTitle = jget('recent')[0];
       const recentGame = getRecentGame();
       dashboardContinue.disabled = !recentGame || !recentGame.file;
@@ -265,16 +263,18 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       finishMiddleScroll();
     });
     function renderRows() {
-      const byTitle = new Map(allGames.map(g => [g.title, g]));
+      const byTitle = new Map(playableAssets().map(g => [g.title, g]));
       const rec = jget('recent').map(t => byTitle.get(t)).filter(Boolean);
       const mine = jget('starred').map(t => byTitle.get(t)).filter(Boolean);
+      const starredTitles = new Set(jget('starred'));
+      const playMap = getGamePlayMap();
       const favs = allGames.filter(g => FAVORITES.some(f => g.title.toLowerCase().replace(/[^a-z0-9]/g, '').includes(f)));
-      fill(recentGrid, rec.slice(0, 5)); recentEl.style.display = rec.length ? 'block' : 'none';
-      fill(mineGrid, mine); mineEl.style.display = mine.length && !searchEl.value.trim() ? 'block' : 'none';
-      fill(favsGrid, favs); favsEl.style.display = favs.length ? 'block' : 'none';
-      fill(libraryRecentGrid, rec);
+      fill(recentGrid, rec.slice(0, 5), starredTitles, playMap); recentEl.style.display = rec.length ? 'block' : 'none';
+      fill(mineGrid, mine, starredTitles, playMap); mineEl.style.display = mine.length && !searchEl.value.trim() ? 'block' : 'none';
+      fill(favsGrid, favs, starredTitles, playMap); favsEl.style.display = favs.length ? 'block' : 'none';
+      fill(libraryRecentGrid, rec.slice(0, LIBRARY_RECENT_LIMIT), starredTitles, playMap);
       if (mine.length <= LIBRARY_FAVORITES_PREVIEW_LIMIT) libraryMineExpanded = false;
-      fill(libraryMineGrid, libraryMineExpanded ? mine : mine.slice(0, LIBRARY_FAVORITES_PREVIEW_LIMIT));
+      fill(libraryMineGrid, libraryMineExpanded ? mine : mine.slice(0, LIBRARY_FAVORITES_PREVIEW_LIMIT), starredTitles, playMap);
       libraryMineViewAll.hidden = mine.length <= LIBRARY_FAVORITES_PREVIEW_LIMIT;
       libraryMineViewAll.textContent = libraryMineExpanded ? 'Show less' : 'View all';
       libraryMineViewAll.setAttribute('aria-expanded', String(libraryMineExpanded));
@@ -315,6 +315,40 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       const pool = allGames.filter(g => g.file);
       if (pool.length) openGame(pool[Math.floor(Math.random() * pool.length)]);
     };
+    function renderApps() {
+      const appsPage = document.getElementById('apps');
+      if (!appsPage) return;
+      let grid = appsPage.querySelector('.apps-grid');
+      if (!grid) {
+        grid = document.createElement('div');
+        grid.className = 'apps-grid';
+        appsPage.appendChild(grid);
+      }
+      grid.querySelectorAll('[data-filtered-app]').forEach(el => el.remove());
+      const starredTitles = new Set(jget('starred'));
+      const playMap = getGamePlayMap();
+      appAssets.forEach(asset => {
+        const el = card(asset, starredTitles, playMap);
+        el.dataset.filteredApp = '';
+        el.style.gridColumn = 'span 2';
+        el.style.cursor = 'pointer';
+        grid.appendChild(el);
+      });
+    }
+    // Loads filter.js if index.html has no script tag for it, then reads the rules.
+    async function loadAssetFilter() {
+      if (!window.MovlyModules.assetFilter) {
+        await new Promise(resolve => {
+          const script = document.createElement('script');
+          script.src = 'js/modules/filter.js';
+          script.onload = resolve;
+          script.onerror = () => { console.warn('Could not load ' + script.src); script.remove(); resolve(); };
+          document.head.appendChild(script);
+        });
+      }
+      const assetFilter = window.MovlyModules.assetFilter;
+      if (assetFilter) await assetFilter.load();
+    }
     async function loadGames() {
       if (gamesLoaded) return;
       if (gamesLoadPromise) return gamesLoadPromise;
@@ -324,9 +358,14 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       statusEl.textContent = "Loading games...";
       gamesLoadPromise = (async () => {
         try {
-          const list = await loadGn();
+          const [list] = await Promise.all([loadGn(), loadAssetFilter()]);
           if (list.length) {
-            render(list);
+            loadedAssets = list;
+            const assetFilter = window.MovlyModules.assetFilter;
+            const sorted = assetFilter ? assetFilter.sortAssets(list) : { games: list, apps: [] };
+            appAssets = sorted.apps;
+            renderApps();
+            render(sorted.games);
             gamesLoaded = true;
           } else {
             statusEl.textContent = "Couldn't load the game library.";
@@ -388,88 +427,10 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     const homeProfileShortcut = document.getElementById('homeProfileShortcut');
     const homeLibraryShortcut = document.getElementById('homeLibraryShortcut');
     const siteUtilityDropdowns = Array.from(document.querySelectorAll('.site-utility-dropdown'));
-    const newsBtn = document.getElementById('newsBtn');
+    const announcementsBtn = document.getElementById('announcementsBtn');
     const announceBox = document.getElementById('announceBox');
     const announcementDialog = document.getElementById('announcementModal');
     const announcementClose = document.getElementById('announcementClose');
-    const appLauncher = document.getElementById('appLauncher');
-    const appWindow = document.getElementById('appWindow');
-    const appWindowBar = document.getElementById('appWindowBar');
-    const appFrame = document.getElementById('foqoFrame');
-    const appMinimize = document.getElementById('appMinimize');
-    const appClose = document.getElementById('appClose');
-    const appsSection = document.getElementById('apps');
-    async function loadAppFrame(frame) {
-      const targetUrl = frame.dataset.src;
-      if (!targetUrl) return;
-      try {
-        const { res } = await fetchWithProxy(targetUrl);
-        if (res.ok) {
-          const rawHtml = await res.text();
-          frame.removeAttribute('src');
-          frame.srcdoc = injectBase(rawHtml, targetUrl);
-          return;
-        }
-      } catch (e) {}
-      frame.removeAttribute('srcdoc');
-      frame.src = targetUrl;
-    }
-    appLauncher.onclick = () => {
-      if (!appFrame.hasAttribute('srcdoc') && !appFrame.hasAttribute('src')) loadAppFrame(appFrame);
-      appWindow.hidden = false;
-      appWindow.classList.remove('collapsed');
-      appMinimize.setAttribute('aria-expanded', 'true');
-      appMinimize.setAttribute('aria-label', 'Minimize Foqo window');
-    };
-    appMinimize.onclick = () => {
-      const collapsed = appWindow.classList.toggle('collapsed');
-      appMinimize.setAttribute('aria-expanded', String(!collapsed));
-      appMinimize.setAttribute('aria-label', collapsed ? 'Restore Foqo window' : 'Minimize Foqo window');
-    };
-    function closeFoqo() {
-      appWindow.hidden = true;
-      appWindow.classList.remove('collapsed');
-      appFrame.removeAttribute('src');
-      appFrame.removeAttribute('srcdoc');
-      appWindow.style.left = '';
-      appWindow.style.top = '';
-      appMinimize.setAttribute('aria-expanded', 'true');
-      appMinimize.setAttribute('aria-label', 'Minimize Foqo window');
-    }
-    appClose.onclick = closeFoqo;
-    let appDrag = null;
-    appWindowBar.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || e.target.closest('button')) return;
-      const sectionRect = appsSection.getBoundingClientRect();
-      const windowRect = appWindow.getBoundingClientRect();
-      appDrag = {
-        pointerId: e.pointerId,
-        sectionRect,
-        offsetX: e.clientX - windowRect.left,
-        offsetY: e.clientY - windowRect.top,
-        width: windowRect.width,
-        height: windowRect.height
-      };
-      appWindowBar.setPointerCapture(e.pointerId);
-      appWindow.style.left = (windowRect.left - sectionRect.left) + 'px';
-      appWindow.style.top = (windowRect.top - sectionRect.top) + 'px';
-    });
-    appWindowBar.addEventListener('pointermove', e => {
-      if (!appDrag || appDrag.pointerId !== e.pointerId) return;
-      const maxLeft = Math.max(0, appDrag.sectionRect.width - appDrag.width);
-      const maxTop = Math.max(0, appDrag.sectionRect.height - appDrag.height);
-      const left = Math.min(maxLeft, Math.max(0, e.clientX - appDrag.sectionRect.left - appDrag.offsetX));
-      const top = Math.min(maxTop, Math.max(0, e.clientY - appDrag.sectionRect.top - appDrag.offsetY));
-      appWindow.style.left = left + 'px';
-      appWindow.style.top = top + 'px';
-    });
-    function stopAppDrag(e) {
-      if (!appDrag || appDrag.pointerId !== e.pointerId) return;
-      appWindowBar.releasePointerCapture(e.pointerId);
-      appDrag = null;
-    }
-    appWindowBar.addEventListener('pointerup', stopAppDrag);
-    appWindowBar.addEventListener('pointercancel', stopAppDrag);
     let profileController = {
       isSignedIn: () => false,
       openDropdown: () => {},
@@ -502,22 +463,20 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       closeDashboard();
       siteUtilityDropdowns.forEach(menu => { menu.open = false; });
       profileController.closeDropdown();
-      if (view !== 'apps') closeFoqo();
       if (view !== 'games' && gridEl.classList.contains('middle-autoscrolling')) {
         middleButtonHeld = false;
         finishMiddleScroll();
       }
-      ['logs', 'games', 'library', 'apps', 'partners', 'settings', 'credits'].forEach(v => document.body.classList.toggle('view-' + v, view === v));
+      ['announcements', 'games', 'library', 'apps', 'partners', 'settings', 'credits'].forEach(v => document.body.classList.toggle('view-' + v, view === v));
       homeBtn.classList.toggle('active', view === 'home');
-      newsBtn.classList.toggle('active', view === 'logs');
+      announcementsBtn.classList.toggle('active', view === 'announcements');
       gamesBtn.classList.toggle('active', view === 'games');
       homeLibraryShortcut.classList.toggle('active', view === 'library');
       appsBtn.classList.toggle('active', view === 'apps');
       partnersBtn.classList.toggle('active', view === 'partners');
       settingsBtn.classList.toggle('active', view === 'settings');
       homeProfileShortcut.classList.toggle('active', view === 'credits');
-      if (view === 'games' || view === 'library') loadGames();
-      if (view === 'logs') loadLogs();
+      if (view === 'games' || view === 'library' || view === 'apps') loadGames();
     }
     gamesBtn.onclick = () => show('games');
     appsBtn.onclick = () => show('apps');
@@ -540,6 +499,12 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       if (dashboardPanel.hidden || !(event.target instanceof Node)) return;
       if (!dashboardPanel.contains(event.target) && !dashboardBtn.contains(event.target)) closeDashboard();
     });
+    document.addEventListener('pointerdown', event => {
+      if (!(event.target instanceof Node)) return;
+      siteUtilityDropdowns.forEach(menu => {
+        if (menu.open && !menu.contains(event.target)) menu.open = false;
+      });
+    });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !dashboardPanel.hidden) closeDashboard(true);
     });
@@ -561,8 +526,8 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       }
     });
 
-    const island = newsBtn.closest('.sidebar');
-    const islandViews = [homeBtn, newsBtn, gamesBtn, appsBtn, partnersBtn, settingsBtn];
+    const island = announcementsBtn.closest('.sidebar');
+    const islandViews = [homeBtn, announcementsBtn, gamesBtn, appsBtn, partnersBtn, settingsBtn];
     island.addEventListener('wheel', e => {
       if (!e.deltaY) return;
       e.preventDefault();
@@ -581,187 +546,18 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
         openAnnouncements();
       }
     };
-    const LOG_API = 'https://api.github.com/repos/bruhdiggerr-cmyk/MOVLYGAMES/commits?per_page=20';
-    const LOG_TTL = 5 * 60 * 1000;
-    async function fetchLogs() {
-      let cached = null;
-      try { cached = JSON.parse(LS.get('logsCache3', 'null')); } catch (e) {}
-      if (cached && Array.isArray(cached.data) && Date.now() - cached.t < LOG_TTL) return cached.data;
-      try {
-        const res = await fetch(LOG_API, { headers: { Accept: 'application/vnd.github+json' } });
-        if (!res.ok) throw new Error(res.status);
-        const raw = await res.json();
-        const data = raw.map(x => {
-          const au = x.author, co = x.committer;
-          const login = (au && au.login) || (co && co.login && co.login !== 'web-flow' ? co.login : '');
-          const name = login || (x.commit.author && x.commit.author.name) || 'unknown';
-          const av = [];
-          if (au && au.avatar_url) av.push(au.avatar_url);
-          if (co && co.login !== 'web-flow' && co.avatar_url) av.push(co.avatar_url);
-          if (login) av.push('https://github.com/' + encodeURIComponent(login) + '.png?size=80');
-          const nm = x.commit.author && x.commit.author.name;
-          if (nm && /^[A-Za-z0-9-]+$/.test(nm)) av.push('https://github.com/' + nm + '.png?size=80');
-          return {
-            user: name,
-            avatars: av,
-            msg: String(x.commit.message || '').split('\n')[0].trim() || '(no summary)',
-            date: x.commit.author && x.commit.author.date
-          };
-        });
-        LS.set('logsCache3', JSON.stringify({ t: Date.now(), data }));
-        return data;
-      } catch (e) {
-        if (cached && Array.isArray(cached.data)) return cached.data;
-        throw e;
-      }
-    }
-    function timeAgo(iso) {
-      const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-      if (sec < 60) return 'just now';
-      if (sec < 3600) return Math.floor(sec / 60) + ' min ago';
-      if (sec < 86400) { const n = Math.floor(sec / 3600); return n + ' hour' + (n > 1 ? 's' : '') + ' ago'; }
-      if (sec < 2592000) { const n = Math.floor(sec / 86400); return n + ' day' + (n > 1 ? 's' : '') + ' ago'; }
-      return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-    }
-    const logsListEl = document.getElementById('logsList');
-    let logsLoaded = false;
-    let logsLoadPromise = null;
-    async function loadLogs() {
-      if (logsLoaded) return;
-      if (logsLoadPromise) return logsLoadPromise;
-      logsListEl.textContent = 'Loading...';
-      logsLoadPromise = (async () => {
-        try {
-          const data = await fetchLogs();
-          logsListEl.textContent = '';
-          if (!data.length) {
-            logsListEl.textContent = 'No updates yet.';
-          } else {
-            data.forEach(d => {
-              const it = document.createElement('div');
-              it.className = 'log-item';
-              const av = document.createElement('div');
-              av.className = 'log-av';
-              const initial = document.createElement('span');
-              initial.textContent = (d.user[0] || '?').toUpperCase();
-              av.appendChild(initial);
-              const tryAvatar = i => {
-                if (!d.avatars || i >= d.avatars.length) return;
-                const img = new Image();
-                img.alt = '';
-                img.referrerPolicy = 'no-referrer';
-                img.onload = () => { av.textContent = ''; av.appendChild(img); };
-                img.onerror = () => tryAvatar(i + 1);
-                img.src = d.avatars[i];
-              };
-              tryAvatar(0);
-              const body = document.createElement('div');
-              body.className = 'log-body';
-              const m = document.createElement('div');
-              m.className = 'log-msg';
-              m.textContent = d.msg;
-              const meta = document.createElement('div');
-              meta.className = 'log-meta';
-              const who = document.createElement('b');
-              who.textContent = d.user;
-              meta.append(who, document.createTextNode(d.date ? ' \u2022 ' + timeAgo(d.date) : ''));
-              body.append(m, meta);
-              it.append(av, body);
-              logsListEl.appendChild(it);
-            });
-          }
-          logsLoaded = true;
-        } catch (e) {
-          logsListEl.textContent = "Couldn't load the update logs right now. Try again in a bit.";
-        } finally {
-          logsLoadPromise = null;
-        }
-      })();
-      return logsLoadPromise;
-    }
-    newsBtn.onclick = () => show('logs');
+    announcementsBtn.onclick = () => show('announcements');
     announcementClose.onclick = () => announcementDialog.close();
     announcementDialog.addEventListener('click', e => {
       if (e.target === announcementDialog) announcementDialog.close();
     });
+    window.MovlyModules.initTutorial(show, LS);
 
     window.MovlyModules.initFeedback({
       trigger: feedbackTrigger,
-      getCurrentGame: () => current,
+      getCurrentGame: () => gameState.current,
       webAppUrl: FEEDBACK_WEB_APP_URL
     });
-
-    const tour = document.getElementById('tour');
-    const hint = document.getElementById('hint');
-    const spot = document.getElementById('spot');
-    const hintText = document.getElementById('hintText');
-    const gotit = document.getElementById('gotit');
-    const STEPS = [
-      { target: '.sidebar', pad: 6, side: 'left', text: "This is the sidebar. GitHub Update Logs, games, apps, and settings are one click away." },
-      { target: '#homeBtn', pad: 8, side: 'left', view: 'home', text: "Home is your homepage for announcements, play stats, and recently played games." },
-      { target: '#newsBtn', pad: 8, side: 'left', view: 'logs', text: "GitHub Update Logs opens the latest commits and changes made to the site." },
-      { target: '#gamesBtn', pad: 8, side: 'left', view: 'games', text: "Games opens the full catalog. Pick any game to play it in a window, fullscreen, or about:blank." },
-      { target: '#homeLibraryShortcut', pad: 6, side: 'below-left', view: 'library', text: "Favorites opens Your Library, keeping your recently played and favorite games together." },
-      { target: '#appsBtn', pad: 8, side: 'left', view: 'apps', text: "Apps lets you launch tools like Foqo right inside the site." },
-      { target: '#settingsBtn', pad: 8, side: 'left', view: 'settings', text: "Settings is where you pick a theme, disguise the tab, and set a panic key." },
-      { target: '#homeProfileShortcut', pad: 6, side: 'below-left', view: 'home', text: "Account opens the sign-in dropdown. Sign in or create an account with email and password to unlock your Profile tab." }
-    ];
-    let step = 0;
-    const hintStep = document.getElementById('hintStep');
-    const skipTour = document.getElementById('skipTour');
-    function placeStep() {
-      const st = STEPS[step];
-      if (st.view) show(st.view);
-      const el = document.querySelector(st.target);
-      const r = el.getBoundingClientRect();
-      spot.style.top = (r.top - st.pad) + 'px';
-      spot.style.left = (r.left - st.pad) + 'px';
-      spot.style.width = (r.width + st.pad * 2) + 'px';
-      spot.style.height = (r.height + st.pad * 2) + 'px';
-      spot.style.borderRadius = st.target === '.sidebar' ? '46px' : (st.side === 'page' ? '20px' : '16px');
-      hintStep.textContent = (step + 1) + ' of ' + STEPS.length;
-      hintText.textContent = st.text;
-      gotit.textContent = step === STEPS.length - 1 ? 'Done' : 'Next';
-      hint.style.top = hint.style.left = hint.style.right = hint.style.bottom = hint.style.transform = '';
-      if (st.side === 'page') {
-        hint.classList.add('nowarrow');
-        hint.style.left = '50%';
-        hint.style.bottom = '36px';
-        hint.style.transform = 'translateX(-50%)';
-      } else if (st.side === 'below-left') {
-        hint.classList.add('nowarrow');
-        hint.style.left = Math.max(16, r.left - st.pad) + 'px';
-        hint.style.top = (r.bottom + st.pad + 12) + 'px';
-      } else if (st.side === 'below-right') {
-        hint.classList.add('nowarrow');
-        hint.style.right = Math.max(16, innerWidth - r.right - st.pad) + 'px';
-        hint.style.top = (r.bottom + st.pad + 12) + 'px';
-      } else {
-        hint.classList.remove('nowarrow');
-        hint.style.right = (innerWidth - r.left + st.pad + 8) + 'px';
-        hint.style.top = (r.top + r.height / 2) + 'px';
-        hint.style.transform = 'translateY(-50%)';
-      }
-      hint.classList.remove('show'); void hint.offsetWidth; hint.classList.add('show');
-    }
-    function endTour() {
-      hint.classList.remove('show');
-      spot.classList.remove('show');
-      show('home');
-    }
-    document.getElementById('tourYes').onclick = () => {
-      tour.classList.add('hide');
-      step = 0;
-      spot.classList.add('show');
-      placeStep();
-    };
-    document.getElementById('tourNo').onclick = () => tour.classList.add('hide');
-    gotit.onclick = () => {
-      if (step >= STEPS.length - 1) return endTour();
-      step++;
-      placeStep();
-    };
-    skipTour.onclick = endTour;
 
     let fakeCloakBefore = null;
     function showFakePage() {
@@ -809,11 +605,72 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     function toggleBtn(id, key, label, cb) {
       const b = document.getElementById(id);
       let on = LS.get(key, '0') === '1';
-      const paint = () => { b.textContent = label + ': ' + (on ? 'on' : 'off'); b.classList.toggle('on', on); };
+      const paint = () => {
+        b.textContent = label + ': ' + (on ? 'on' : 'off');
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      };
       b.onclick = () => { on = !on; LS.set(key, on ? '1' : '0'); paint(); cb && cb(on); };
       paint();
       return () => on;
     }
+    const settingsModal = document.getElementById('settingsModal');
+    const settingsModalTitle = document.getElementById('settingsModalTitle');
+    const settingsModalSections = Array.from(settingsModal.querySelectorAll('[data-settings-content]'));
+    const settingsModalButtons = Array.from(document.querySelectorAll('[data-settings-panel]'));
+    let settingsModalTrigger = null;
+    function openSettingsModal(button) {
+      const section = settingsModalSections.find(item => item.dataset.settingsContent === button.dataset.settingsPanel);
+      if (!section) return;
+      settingsModalSections.forEach(item => { item.hidden = item !== section; });
+      settingsModalTitle.textContent = section.dataset.settingsTitle;
+      settingsModalTrigger = button;
+      button.setAttribute('aria-expanded', 'true');
+      settingsModal.showModal();
+    }
+    settingsModalButtons.forEach(button => button.addEventListener('click', () => openSettingsModal(button)));
+    document.getElementById('settingsModalClose').onclick = () => settingsModal.close();
+    settingsModal.addEventListener('click', event => {
+      if (event.target === settingsModal) settingsModal.close();
+    });
+    settingsModal.addEventListener('close', () => {
+      settingsModalButtons.forEach(button => button.setAttribute('aria-expanded', 'false'));
+      if (settingsModalTrigger && settingsModalTrigger.isConnected) settingsModalTrigger.focus();
+      settingsModalTrigger = null;
+    });
+
+    const openInTarget = document.getElementById('openInTarget');
+    const openInDestination = document.getElementById('openInDestination');
+    const openInDestinationWrap = document.getElementById('openInDestinationWrap');
+    openInTarget.value = ['preview', 'new-tab'].includes(LS.get('openIn', 'preview'))
+      ? LS.get('openIn', 'preview')
+      : 'preview';
+    openInDestination.value = ['about:blank', 'blob', 'normal'].includes(LS.get('openInDestination', 'normal'))
+      ? LS.get('openInDestination', 'normal')
+      : 'normal';
+    function saveOpenInSettings() {
+      LS.set('openIn', openInTarget.value);
+      LS.set('openInDestination', openInDestination.value);
+      openInDestinationWrap.hidden = openInTarget.value !== 'new-tab';
+    }
+    openInTarget.addEventListener('change', saveOpenInSettings);
+    openInDestination.addEventListener('change', saveOpenInSettings);
+    saveOpenInSettings();
+
+    const debugModeToggle = document.getElementById('debugModeToggle');
+    let debugMode = LS.get('debugMode', '0') === '1';
+    function paintDebugMode() {
+      debugModeToggle.textContent = 'Debug mode: ' + (debugMode ? 'on' : 'off');
+      debugModeToggle.classList.toggle('on', debugMode);
+      debugModeToggle.setAttribute('aria-pressed', String(debugMode));
+    }
+    debugModeToggle.onclick = () => {
+      debugMode = !debugMode;
+      LS.set('debugMode', debugMode ? '1' : '0');
+      paintDebugMode();
+      location.reload();
+    };
+    paintDebugMode();
     function applyLite(on) { document.body.classList.toggle('lite', !!on); }
     applyLite(LS.get('lite', '0') === '1');
     toggleBtn('liteToggle', 'lite', 'Performance mode', applyLite);
@@ -903,9 +760,6 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     curBtn.onclick = null;
     applyCursor();
 
-    if (LS.get('tourDone', '0') === '1') tour.classList.add('hide');
-    ['tourYes', 'tourNo'].forEach(id => document.getElementById(id).addEventListener('click', () => LS.set('tourDone', '1')));
-    document.getElementById('tourAgain').onclick = () => { show('home'); tour.classList.remove('hide'); };
     document.getElementById('resetAll').onclick = () => {
       if (!confirm('Reset all settings, favorites and recent games?')) return;
       try { localStorage.clear(); } catch (e) {}
@@ -923,8 +777,8 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
     function getGamePlayMap() {
       try { const v = JSON.parse(LS.get('gamePlaySec', '{}')); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
     }
-    function getGamePlaySec(title) {
-      return Math.max(0, parseInt(getGamePlayMap()[title], 10) || 0);
+    function getGamePlaySec(title, playMap = getGamePlayMap()) {
+      return Math.max(0, parseInt(playMap[title], 10) || 0);
     }
     function formatDuration(sec) {
       if (sec < 60) return sec + 's';
@@ -953,12 +807,13 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       }, 1000);
     }
     function stopPlayTimer() {
+      const wasPlaying = Boolean(playInterval || activeGameTitle);
       if (playInterval) {
         clearInterval(playInterval);
         playInterval = null;
       }
       activeGameTitle = null;
-      renderRows();
+      if (wasPlaying) renderRows();
     }
     window.addEventListener('beforeunload', stopPlayTimer);
     updateTimePlayedUI();
@@ -976,8 +831,8 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       if (topGame) openGame(topGame);
     };
     function renderContinuePlaying(byTitle) {
-      if (!byTitle) byTitle = new Map(allGames.map(g => [g.title, g]));
-      const byNormalizedTitle = new Map(allGames.map(g => [
+      if (!byTitle) byTitle = new Map(playableAssets().map(g => [g.title, g]));
+      const byNormalizedTitle = new Map(playableAssets().map(g => [
         g.title.toLowerCase().replace(/[^a-z0-9]/g, ''),
         g
       ]));
@@ -985,12 +840,12 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
         byTitle.get(title) || byNormalizedTitle.get(String(title).toLowerCase().replace(/[^a-z0-9]/g, ''))
       ).filter(Boolean);
       const playMap = getGamePlayMap();
-      topGame = allGames.reduce((best, game) => {
+      topGame = playableAssets().reduce((best, game) => {
         const seconds = Math.max(0, parseInt(playMap[game.title], 10) || 0);
         const bestSeconds = best ? Math.max(0, parseInt(playMap[best.title], 10) || 0) : 0;
         return seconds > bestSeconds ? game : best;
       }, null) || rec[0] || null;
-      const topGameSeconds = topGame ? getGamePlaySec(topGame.title) : 0;
+      const topGameSeconds = topGame ? Math.max(0, parseInt(playMap[topGame.title], 10) || 0) : 0;
       topGameCard.disabled = !topGame || !topGame.file;
       topGameCard.setAttribute('aria-label', topGame ? 'Play ' + topGame.title : 'Your top game');
       topGameTitle.textContent = topGame ? topGame.title : 'Play a game to see it here';
@@ -1047,7 +902,7 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       
       const starts = [];
       const contains = [];
-      for (const g of allGames) {
+      for (const g of playableAssets()) {
         const tl = g.title.toLowerCase();
         if (tl.startsWith(ql)) starts.push(g);
         else if (tl.includes(ql)) contains.push(g);
@@ -1146,204 +1001,117 @@ const LS = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch
       if (!homeSearchWrap.contains(e.target)) closeSuggestions();
     });
 
+    // Asset inspector: type "debugplz!" anywhere outside a text box.
+    const DEBUG_WORD = 'debugplz!';
+    let debugTyped = '';
+    let assetInspector = null;
+
+    function assetRecords() {
+      const assetFilter = window.MovlyModules.assetFilter;
+      return loadedAssets.map(asset => {
+        const rule = assetFilter ? assetFilter.findRule(asset) : null;
+        const page = !rule ? 'games' : rule.action === 'apps' ? 'apps' : 'hidden';
+        return Object.assign({ page }, asset.meta, { name: asset.title, url: asset.file, cover: asset.thumb });
+      });
+    }
+
+    function openAssetInspector() {
+      const records = assetRecords();
+      const keys = [...new Set(records.flatMap(Object.keys))];
+      const first = ['page', 'id', 'name', 'author', 'special', 'featured'];
+      const columns = first.filter(k => keys.includes(k)).concat(keys.filter(k => !first.includes(k)));
+      const show = value => value === undefined || value === null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+      const make = (tag, css, text) => {
+        const el = document.createElement(tag);
+        if (css) el.style.cssText = css;
+        if (text !== undefined) el.textContent = text;
+        return el;
+      };
+
+      const dialog = make('dialog', 'width:96vw;max-width:96vw;height:90vh;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);font:12px ui-monospace,monospace;');
+      const layout = make('div', 'display:flex;flex-direction:column;gap:10px;height:100%;');
+      const bar = make('div', 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;');
+      const count = make('span', 'margin-right:auto;');
+      const search = make('input', 'flex:1 1 240px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;');
+      search.type = 'text';
+      search.placeholder = 'Search any field, e.g. tools, apps, gn-math';
+      const copy = make('button', '', 'Copy JSON');
+      const close = make('button', '', 'Close');
+      copy.className = close.className = 'pill';
+      copy.type = close.type = 'button';
+      bar.append(count, search, copy, close);
+
+      const scroller = make('div', 'flex:1;min-height:0;overflow:auto;');
+      const table = make('table', 'border-collapse:collapse;white-space:nowrap;user-select:text;');
+      const head = make('tr');
+      columns.forEach(k => head.appendChild(make('th', 'position:sticky;top:0;background:var(--panel);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);', k)));
+      const body = make('tbody');
+      const thead = make('thead');
+      thead.appendChild(head);
+      table.append(thead, body);
+      scroller.appendChild(table);
+
+      let visible = records;
+      function paint() {
+        const q = search.value.trim().toLowerCase();
+        visible = records.filter(r => !q || columns.some(k => show(r[k]).toLowerCase().includes(q)));
+        const rows = document.createDocumentFragment();
+        visible.forEach(record => {
+          const row = make('tr');
+          columns.forEach(k => {
+            const cell = make('td', 'padding:4px 10px;border-bottom:1px solid var(--line);max-width:340px;overflow:hidden;text-overflow:ellipsis;', show(record[k]));
+            cell.title = show(record[k]);
+            row.appendChild(cell);
+          });
+          rows.appendChild(row);
+        });
+        body.replaceChildren(rows);
+        const assetFilter = window.MovlyModules.assetFilter;
+        count.textContent = records.length
+          ? visible.length + ' of ' + records.length + ' assets, ' + (assetFilter ? assetFilter.getStatus() : 'filter.js not loaded')
+          : 'No assets loaded yet. Close this and try again in a moment.';
+      }
+
+      search.oninput = paint;
+      copy.onclick = async () => {
+        const json = JSON.stringify(visible, null, 2);
+        try {
+          await navigator.clipboard.writeText(json);
+          copy.textContent = 'Copied';
+        } catch (e) {
+          console.log(json);
+          copy.textContent = 'Printed to console';
+        }
+      };
+      close.onclick = () => dialog.close();
+      dialog.addEventListener('keydown', e => e.stopPropagation());
+      dialog.addEventListener('close', () => { dialog.remove(); assetInspector = null; });
+
+      layout.append(bar, scroller);
+      dialog.appendChild(layout);
+      document.body.appendChild(dialog);
+      assetInspector = dialog;
+      paint();
+      dialog.showModal();
+      console.table(records);
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || isEditableTarget(e.target)) return;
+      debugTyped = (debugTyped + e.key.toLowerCase()).slice(-DEBUG_WORD.length);
+      if (debugTyped !== DEBUG_WORD) return;
+      debugTyped = '';
+      e.preventDefault(); // keeps the "!" out of the inspector's search box
+      if (assetInspector) assetInspector.close();
+      else loadGames().then(openAssetInspector);
+    });
+
     
     loadGames();
 
-    const REPO_API = 'https://api.github.com/repos/bruhdiggerr-cmyk/MOVLYGAMES/contents/';
-    const PUBLIC_INDEX_FILE = 'public/index.html';
-    const PUBLIC_CSS_FILES = [
-      'public/css/theme-tokens.css',
-      'public/css/base.css',
-      'public/css/background-effects.css',
-      'public/css/profile.css',
-      'public/css/game-player.css',
-      'public/css/feedback.css'
-    ];
-    const PUBLIC_SCRIPT_FILES = [
-      'public/js/modules/cors-proxy.js',
-      'public/js/modules/game-catalog.js',
-      'public/js/modules/theme-settings.js',
-      'public/js/modules/feedback.js',
-      'public/js/modules/announcements.js',
-      'public/js/modules/profile.js',
-      'public/js/app.js'
-    ];
-    const PUBLIC_CONTENT_FILES = [...PUBLIC_CSS_FILES, ...PUBLIC_SCRIPT_FILES, PUBLIC_INDEX_FILE];
-    const LIVE_PAGE_FILES = [PUBLIC_INDEX_FILE, ...PUBLIC_SCRIPT_FILES];
-    const PUBLIC_ANNOUNCEMENT_FILE = 'public/announcements.md';
-    const ANNOUNCE_RAW = [
-      'https://raw.githubusercontent.com/bruhdiggerr-cmyk/MOVLYGAMES/main/public/announcements.md',
-      'https://raw.githubusercontent.com/bruhdiggerr-cmyk/MOVLYGAMES/master/public/announcements.md'
-    ];
     const { renderAnnouncement } = window.MovlyModules.initAnnouncements();
-    function decodeB64(b64) {
-      const bin = atob(b64.replace(/\s+/g, ''));
-      const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
-      return new TextDecoder().decode(bytes);
-    }
-    async function fetchRepoFile(name, branch) {
-      const res = await fetch(REPO_API + name + '?ref=' + branch, { cache: 'no-cache' });
-      if (!res.ok) return null;
-      const data = await res.json();
-      return data && data.content ? decodeB64(data.content) : null;
-    }
-    function applyLiveCss(cssText) {
-      let s = document.getElementById('liveStyle');
-      if (!s) {
-        s = document.createElement('style');
-        s.id = 'liveStyle';
-        document.head.appendChild(s);
-      }
-      s.textContent = cssText;
-      document.querySelectorAll('link[data-app-stylesheet]').forEach(link => { link.disabled = true; });
-    }
-    async function applyLivePage(branch) {
-      const [htmlText, ...resources] = await Promise.all([
-        fetchRepoFile(PUBLIC_INDEX_FILE, branch),
-        ...PUBLIC_CSS_FILES.map(file => fetchRepoFile(file, branch)),
-        ...PUBLIC_SCRIPT_FILES.map(file => fetchRepoFile(file, branch))
-      ]);
-      if (!htmlText || resources.some(resource => resource === null)) return false;
-      let out = htmlText;
-      const cssTexts = resources.slice(0, PUBLIC_CSS_FILES.length);
-      const scriptTexts = resources.slice(PUBLIC_CSS_FILES.length);
-      PUBLIC_CSS_FILES.forEach((file, index) => {
-        const cssText = cssTexts[index];
-        if (!cssText) return;
-        const href = file.replace(/^public\//, '');
-        const safeHref = href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const linkPattern = new RegExp(`<link\\b[^>]*href=["']${safeHref}["'][^>]*>`, 'i');
-        out = out.replace(linkPattern, () => '<style>' + cssText.replace(/<\/style/gi, '<\\/style') + '</style>');
-      });
-      PUBLIC_SCRIPT_FILES.forEach((file, index) => {
-        const scriptText = scriptTexts[index];
-        if (!scriptText) return;
-        const src = file.replace(/^public\//, '');
-        const safeSrc = src.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const scriptPattern = new RegExp(`<script\\b[^>]*src=["']${safeSrc}["'][^>]*><\\/script>`, 'i');
-        out = out.replace(
-          scriptPattern,
-          () => '<script>' + scriptText.replace(/<\/script/gi, '<\\/script') + '<\/script>'
-        );
-      });
-      document.open();
-      document.write(out);
-      document.close();
-      return true;
-    }
-    let syncBusy = false;
-    let lastAnnounce = '';
-    let repoBranch = 'main';
-    let knownShas = null;
-    async function syncRepo() {
-      if (syncBusy) return;
-      syncBusy = true;
-      const el = document.getElementById('announceText');
-      try {
-        let localAnnouncement = false;
-        try {
-          const res = await fetch('announcements.md?t=' + Date.now(), { cache: 'no-store' });
-          if (res.ok) {
-            const text = (await res.text()).trim();
-            if (text) {
-              localAnnouncement = true;
-              if (text !== lastAnnounce) {
-                lastAnnounce = text;
-                renderAnnouncement(text);
-              }
-            }
-          }
-        } catch (e) {}
-        let files = null;
-        for (const br of [repoBranch, repoBranch === 'main' ? 'master' : 'main']) {
-          try {
-            const [rootResponse, publicResponse] = await Promise.all([
-              fetch(REPO_API + '?ref=' + br, { cache: 'no-cache' }),
-              fetch(REPO_API + 'public?ref=' + br, { cache: 'no-cache' })
-            ]);
-            if (!rootResponse.ok) continue;
-            const rootFiles = await rootResponse.json();
-            if (!Array.isArray(rootFiles)) continue;
-            const publicFiles = publicResponse.ok ? await publicResponse.json() : [];
-            repoBranch = br;
-            files = new Map([...rootFiles, ...(Array.isArray(publicFiles) ? publicFiles : [])]
-              .map(file => [file.path || file.name, file.sha]));
-            break;
-          } catch (e) {}
-        }
-        if (files) {
-          if (!knownShas) {
-            knownShas = Object.fromEntries(
-              [...PUBLIC_CONTENT_FILES, PUBLIC_ANNOUNCEMENT_FILE]
-                .map(path => [path, files.get(path) || ''])
-            );
-            const text = localAnnouncement ? null : await fetchRepoFile(PUBLIC_ANNOUNCEMENT_FILE, repoBranch);
-            if (text && text.trim()) {
-              lastAnnounce = text.trim();
-              renderAnnouncement(lastAnnounce);
-            }
-            return;
-          }
-          const pageChanged = LIVE_PAGE_FILES.some(path => {
-            const nextSha = files.get(path) || '';
-            return nextSha && nextSha !== knownShas[path];
-          });
-          if (pageChanged) {
-            if (!player.classList.contains('show')) {
-              if (await applyLivePage(repoBranch)) {
-                LIVE_PAGE_FILES.forEach(path => { knownShas[path] = files.get(path) || ''; });
-                PUBLIC_CSS_FILES.forEach(path => { knownShas[path] = files.get(path) || ''; });
-                return;
-              }
-            }
-          }
-          const stylesChanged = PUBLIC_CSS_FILES.some(path => {
-            const nextSha = files.get(path) || '';
-            return nextSha && nextSha !== knownShas[path];
-          });
-          if (stylesChanged) {
-            const stylesheets = await Promise.all(PUBLIC_CSS_FILES.map(path => fetchRepoFile(path, repoBranch)));
-            if (stylesheets.every(stylesheet => stylesheet !== null)) {
-              applyLiveCss(stylesheets.join('\n'));
-              PUBLIC_CSS_FILES.forEach(path => { knownShas[path] = files.get(path) || ''; });
-            }
-          }
-          const nextAnnouncement = files.get(PUBLIC_ANNOUNCEMENT_FILE) || '';
-          if (!localAnnouncement && nextAnnouncement && nextAnnouncement !== knownShas[PUBLIC_ANNOUNCEMENT_FILE]) {
-            const text = await fetchRepoFile(PUBLIC_ANNOUNCEMENT_FILE, repoBranch);
-            if (text && text.trim() && text.trim() !== lastAnnounce) {
-              knownShas[PUBLIC_ANNOUNCEMENT_FILE] = nextAnnouncement;
-              lastAnnounce = text.trim();
-              renderAnnouncement(lastAnnounce);
-            }
-          }
-          return;
-        }
-        if (!localAnnouncement) {
-          for (const base of ANNOUNCE_RAW) {
-            try {
-              const res = await fetch(base + '?t=' + Date.now(), { cache: 'no-store' });
-              if (res.ok) {
-                const text = (await res.text()).trim();
-                if (text && text !== lastAnnounce) {
-                  lastAnnounce = text;
-                  renderAnnouncement(lastAnnounce);
-                }
-                if (text) return;
-              }
-            } catch (e) {}
-          }
-        }
-        if (!lastAnnounce && el) {
-          lastAnnounce = '# Welcome to Movlygames!\nThe best place for UBG & Web Apps!';
-          renderAnnouncement(lastAnnounce);
-        }
-      } finally {
-        syncBusy = false;
-      }
-    }
-    syncRepo().then(() => {
-      setInterval(() => {
-        if (!document.hidden) syncRepo();
-      }, 300000);
+    window.MovlyModules.initLiveSiteSync({
+      renderAnnouncement,
+      isDebugMode: () => LS.get('debugMode', '0') === '1',
+      isGameOpen: () => player.classList.contains('show')
     });

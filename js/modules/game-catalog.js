@@ -31,7 +31,7 @@
       const url = fill(z.url || z.link);
       const img = fill(z.cover || z.image || z.thumb);
       if (!title || title.startsWith("[!]") || !/^https?:\/\//i.test(url) || /discord\.(gg|com)|mailto:/i.test(url)) return null;
-      return { title, file: url, lib: "gn", thumb: /^https?:\/\//i.test(img) ? img : "" };
+      return { title, file: url, lib: "gn", thumb: /^https?:\/\//i.test(img) ? img : "", meta: z };
     }).filter(Boolean);
   }
 

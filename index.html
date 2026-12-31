@@ -72,6 +72,13 @@
       </button>
     </div>
     <nav class="home-header-socials" aria-label="Community links">
+        
+      <a class="site-social-button" href="https://t.me/movlygames" target="_blank" rel="noopener noreferrer" aria-label="Join Movlygames on Telegram" title="Telegram">
+        <i class="fa-brands fa-telegram" aria-hidden="true"></i>
+      </a>
+      <a class="site-social-button" href="https://twitter.com/movlygames" target="_blank" rel="noopener noreferrer" aria-label="Follow Movlygames on Twitter" title="Twitter">
+        <i class="fa-brands fa-twitter" aria-hidden="true"></i>
+      </a>
       <a class="site-social-button" href="https://discord.gg/VKVCu9MuBU" target="_blank" rel="noopener noreferrer" aria-label="Join Movlygames on Discord" title="Discord">
         <i class="fa-brands fa-discord" aria-hidden="true"></i>
       </a>
@@ -92,19 +99,12 @@
     </div>
     <nav class="site-utilities" aria-label="Site information and navigation">
       <details class="site-utility-dropdown">
-        <summary>Version <span>v0.2.0</span></summary>
+        <summary>Version <span id="siteVersionLabel">Loading...</span></summary>
         <div class="site-utility-panel">
           <p class="site-utility-kicker">CURRENT VERSION</p>
-          <strong class="site-utility-version">v0.2.0</strong>
+          <strong class="site-utility-version" id="siteCurrentVersion">Loading...</strong>
           <h3>Update log</h3>
-          <div class="site-update-entry">
-            <strong>0.2.0</strong>
-            <span>Major update with new features and bug fixes.</span>
-          </div>
-          <div class="site-update-entry">
-            <strong>0.1.0</strong>
-            <span>Working games and general styling improvements.</span>
-          </div>
+          <div id="siteVersionHistory" role="status" aria-live="polite">Loading version history...</div>
         </div>
       </details>
       <details class="site-utility-dropdown">
@@ -112,8 +112,12 @@
         <div class="site-utility-panel">
           <p class="site-utility-kicker">MOLVY TEAM</p>
           <div class="site-contributor">
-            <img class="site-contributor-avatar" src="assets/contributors/shluxoz.jpg" alt="" loading="lazy" decoding="async">
+            <img class="site-contributor-avatar" src="assets/contributors/shluxoz/splash.png" alt="" loading="lazy" decoding="async">
             <span><strong>shluxoz.</strong><small>Creator</small></span>
+          </div>
+          <div class="site-contributor">
+            <img class="site-contributor-avatar" src="assets/contributors/smiledemic/splash.webp" alt="" loading="lazy" decoding="async">
+            <span><strong>smiledemic.</strong><small>Contributor</small></span>
           </div>
           <a class="site-discord-link" href="https://discord.gg/VKVCu9MuBU" target="_blank" rel="noopener noreferrer">
             Join us on Discord
@@ -150,7 +154,7 @@
   </aside>
 
   <section id="home">
-    <div class="home-top">
+    <div class="home-top" hidden>
       <div class="home-card announcement-card" id="announceBox" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="announcementModal">
         <div class="home-card-label">
         </div>
@@ -206,11 +210,13 @@
   </section>
 
 
-  <section id="logs">
-    <div class="logs-page-header">
-      <h2>GitHub Update Logs</h2>
+  <section id="announcements">
+    <div class="announcements-page-header">
+      <h2>Announcements</h2>
     </div>
-    <div class="logs-list" id="logsList">Loading...</div>
+    <div class="announcement-content announcements-page-content" id="announcementPageContent">
+      <p>Loading announcements...</p>
+    </div>
   </section>
 
   <section id="games">
@@ -241,8 +247,6 @@
 
   <section id="library">
     <div class="library-header">
-      <h2>Your Library</h2>
-      <p>Your recently played games and favorites.</p>
     </div>
     <section class="library-group">
       <h3>Recently Played</h3>
@@ -250,10 +254,10 @@
       <div id="libraryRecentEmpty" class="library-empty">Games you play will show up here.</div>
     </section>
     <section class="library-group">
-      <h3>Your Favorites</h3>
+      <h3>Favorites Assets</h3>
       <div id="libraryMineGrid" class="grid"></div>
       <button class="pill library-view-all" id="libraryMineViewAll" type="button" aria-controls="libraryMineGrid" aria-expanded="false" hidden>View all</button>
-      <div id="libraryMineEmpty" class="library-empty">Favorite games to save them to your library.</div>
+      <div id="libraryMineEmpty" class="library-empty">Favorite some projects for them to appear here.</div>
     </section>
   </section>
 
@@ -263,8 +267,8 @@
         <path d="M12 3 2 11h2v10h6v-6h4v6h6V11h2L12 3z"/>
       </svg>
     </button>
-    <button class="nav-btn" id="newsBtn" type="button" title="GitHub Update Logs" aria-label="GitHub Update Logs">
-      <svg class="icon news-icon" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
+    <button class="nav-btn" id="announcementsBtn" type="button" title="Announcements" aria-label="Announcements">
+      <svg class="icon announcements-icon" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
         <path d="M8 7h48v41l-8 8H8V7z"/>
         <path d="M14 13h36v29H14V13zm7 7v7h22v-7H21zm0 13v9h13v-9H21zm18 0v9h5v-9h-5z" fill="var(--panel)"/>
         <path d="M48 48v8H16l32-8z" opacity=".72"/>
@@ -291,27 +295,101 @@
     </button>
   </div>
 
-  <section id="settings">
-    <h2>Settings</h2>
-    <div class="group"><h3>Theme</h3><p>Pick the colors for the whole site.</p><div class="opts" id="themeOpts"></div></div>
-    <div class="group"><h3>Font</h3><p>Change the font used across the whole site.</p><div class="opts" id="fontOpts"></div></div>
-    <div class="group"><h3>Tab disguise</h3><p>Changes the tab title and icon.</p><div class="opts" id="cloakOpts"></div>
-      <div class="row" id="customRow"><input type="text" id="cTitle" placeholder="Custom tab title"><input type="text" id="cIcon" placeholder="Custom icon URL"><button class="opt" id="cApply" type="button">Apply custom</button></div></div>
-    <div class="group"><h3>Cloaking</h3><p>Extra ways to stay low-key.</p>
-      <div class="opts">
-        <button class="opt" id="blankBtn" type="button">Open in about:blank</button>
-        <button class="opt" id="leaveWarn" type="button">Confirm before closing: off</button>
-        <button class="opt" id="autoBlank" type="button">Auto about:blank: off</button>
-      </div></div>
-    <div class="group"><h3>Panic key</h3><p>Press it anywhere, even inside a game.</p>
-      <div class="row"><input type="text" id="panicKey" maxlength="1" placeholder="key"><button class="opt" id="panicSave" type="button">Save</button><button class="opt" id="panicMode" type="button">Action: redirect</button><button class="opt" id="fakePreview" type="button">Preview fake page</button></div></div>
-    <div class="group"><h3>Interface</h3><p>Cursor and tour.</p>
-      <div class="opts">
-        <button class="opt" id="curToggle" type="button" disabled>Custom cursor: off</button>
-        <button class="opt" id="liteToggle" type="button">Performance mode: off</button>
-        <button class="opt" id="tourAgain" type="button">Replay tour</button>
-        <button class="opt" id="resetAll" type="button">Reset everything</button>
-      </div></div>
+  <section id="settings" aria-labelledby="settingsTitle">
+    <header class="settings-header">
+      <h2 id="settingsTitle">Settings</h2>
+    </header>
+    <div class="settings-overview">
+      <section class="settings-quick-card" aria-label="Quick settings">
+        <div class="settings-quick-grid">
+          <div class="settings-open-field">
+            <div class="open-in-controls">
+              <label class="open-in-control" for="openInTarget">Open games in
+                <select id="openInTarget">
+                  <option value="preview">Preview/tab</option>
+                  <option value="new-tab">In a new tab</option>
+                </select>
+              </label>
+              <label class="open-in-control" id="openInDestinationWrap" for="openInDestination" hidden>New tab type
+                <select id="openInDestination">
+                  <option value="about:blank">about:blank</option>
+                  <option value="blob">blob:null</option>
+                  <option value="normal">Normal</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <button class="opt settings-quick-toggle" id="liteToggle" type="button">Performance mode: off</button>
+          <button class="opt settings-quick-toggle" id="debugModeToggle" type="button" aria-pressed="false">Debug mode: off</button>
+        </div>
+      </section>
+      <nav class="settings-shortcuts" aria-label="More settings">
+        <button class="settings-shortcut" type="button" data-settings-panel="fonts" aria-controls="settingsModal" aria-haspopup="dialog" aria-expanded="false">
+          <span class="settings-shortcut-icon settings-shortcut-type" aria-hidden="true">Aa</span>
+          <span class="settings-shortcut-copy"><strong>Fonts</strong></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button class="settings-shortcut" type="button" data-settings-panel="cloak" aria-controls="settingsModal" aria-haspopup="dialog" aria-expanded="false">
+          <span class="settings-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.5-2.8 7.8-7 10-4.2-2.2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <span class="settings-shortcut-copy"><strong>Cloak system</strong></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button class="settings-shortcut" type="button" data-settings-panel="panic" aria-controls="settingsModal" aria-haspopup="dialog" aria-expanded="false">
+          <span class="settings-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4a6 6 0 0 0-7.5 7.5L3 15v4h4l3.5-3.5A6 6 0 1 0 14 4Z"/><circle cx="14" cy="10" r="1.5"/></svg></span>
+          <span class="settings-shortcut-copy"><strong>Panic key</strong></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button class="settings-shortcut" type="button" data-settings-panel="interface" aria-controls="settingsModal" aria-haspopup="dialog" aria-expanded="false">
+          <span class="settings-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span>
+          <span class="settings-shortcut-copy"><strong>Interface</strong></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </nav>
+    </div>
+
+    <section class="settings-theme-card" aria-labelledby="settingsThemesTitle">
+      <div class="settings-card-heading">
+        <h3 id="settingsThemesTitle">Themes</h3>
+      </div>
+      <div class="opts" id="themeOpts" aria-label="Available themes"></div>
+    </section>
+
+    <dialog class="settings-modal" id="settingsModal" aria-labelledby="settingsModalTitle">
+      <div class="settings-modal-panel">
+        <header class="settings-modal-header">
+          <h2 id="settingsModalTitle">Settings</h2>
+          <button class="settings-modal-close" id="settingsModalClose" type="button" aria-label="Close settings">&times;</button>
+        </header>
+        <section class="settings-modal-section" data-settings-content="fonts" data-settings-title="Fonts" aria-labelledby="settingsModalTitle" hidden>
+          <div class="opts settings-modal-options" id="fontOpts"></div>
+        </section>
+        <section class="settings-modal-section" data-settings-content="cloak" data-settings-title="Cloak system" aria-labelledby="settingsModalTitle" hidden>
+          <div class="settings-modal-group">
+            <h4>Tab disguise</h4>
+            <div class="opts settings-modal-options" id="cloakOpts"></div>
+            <div class="row" id="customRow"><input type="text" id="cTitle" placeholder="Custom tab title"><input type="text" id="cIcon" placeholder="Custom icon URL"><button class="opt" id="cApply" type="button">Apply custom</button></div>
+          </div>
+          <div class="settings-modal-group">
+            <h4>Cloaking</h4>
+            <div class="opts">
+              <button class="opt" id="blankBtn" type="button">Open in about:blank</button>
+              <button class="opt" id="leaveWarn" type="button">Confirm before closing: off</button>
+              <button class="opt" id="autoBlank" type="button">Auto about:blank: off</button>
+            </div>
+          </div>
+        </section>
+        <section class="settings-modal-section" data-settings-content="panic" data-settings-title="Panic key" aria-labelledby="settingsModalTitle" hidden>
+          <div class="row settings-panic-controls"><input type="text" id="panicKey" maxlength="1" placeholder="key" aria-label="Panic key"><button class="opt" id="panicSave" type="button">Save</button><button class="opt" id="panicMode" type="button">Action: redirect</button><button class="opt" id="fakePreview" type="button">Preview fake page</button></div>
+        </section>
+        <section class="settings-modal-section" data-settings-content="interface" data-settings-title="Interface" aria-labelledby="settingsModalTitle" hidden>
+          <div class="opts">
+            <button class="opt" id="curToggle" type="button" disabled>Custom cursor: off</button>
+            <button class="opt" id="tourAgain" type="button">Replay tour</button>
+            <button class="opt" id="resetAll" type="button">Reset everything</button>
+          </div>
+        </section>
+      </div>
+    </dialog>
   </section>
 
   <section id="credits">
@@ -387,31 +465,7 @@
     <div class="apps-header">
       <h2>Apps</h2>
     </div>
-    <div class="apps-grid">
-      <button class="app-launcher" id="appLauncher" type="button" aria-label="Open Foqo">
-        <span class="app-launcher-mark" aria-hidden="true">F</span>
-        <span class="app-launcher-copy">
-          <strong>Foqo</strong>
-        </span>
-      </button>
-    </div>
-    <div class="app-window" id="appWindow" role="dialog" aria-label="Foqo app window" hidden>
-      <div class="app-window-bar" id="appWindowBar">
-        <span class="app-window-title">Foqo</span>
-        <div class="app-window-controls">
-          <button class="app-window-control" id="appMinimize" type="button" aria-label="Minimize Foqo window" aria-expanded="true">−</button>
-          <button class="app-window-control close" id="appClose" type="button" aria-label="Close Foqo window">&times;</button>
-        </div>
-      </div>
-      <div class="app-window-body">
-      <iframe
-        id="foqoFrame"
-        data-src="https://foqo.ankomstudios.com/"
-        title="Foqo"
-        allow="fullscreen; clipboard-read; clipboard-write"
-        referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      </div>
-    </div>
+    <div class="apps-grid"></div>
   </section>
 
   <section id="partners">
@@ -512,7 +566,7 @@
       <div id="winbar">
         <span id="winTitle"></span>
         <button class="pill" id="fsGame" type="button" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
-        <button class="pill" id="blankGame" type="button" aria-label="Incognito" title="Incognito"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16l-2.2-2H6.2L4 7Z"/><path d="m7 5 .8-2h8.4L17 5"/><path d="M8 8c0 3.2 1.6 5 4 5s4-1.8 4-5"/><path d="m9 13-2 1.5C5.7 15.5 5 17.3 5 21h14c0-3.7-.7-5.5-2-6.5L15 13l-3 3-3-3Z"/><path d="m9 13 3 3 3-3M12 16v5"/></svg></button>
+        <button class="pill" id="blankGame" type="button" aria-label="Open game in new tab" title="Open game in new tab"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16l-2.2-2H6.2L4 7Z"/><path d="m7 5 .8-2h8.4L17 5"/><path d="M8 8c0 3.2 1.6 5 4 5s4-1.8 4-5"/><path d="m9 13-2 1.5C5.7 15.5 5 17.3 5 21h14c0-3.7-.7-5.5-2-6.5L15 13l-3 3-3-3Z"/><path d="m9 13 3 3 3-3M12 16v5"/></svg></button>
         <button class="pill primary" id="closeGame" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
       </div>
       <div id="frameBox"></div>
@@ -622,6 +676,9 @@
   <script src="js/modules/announcements.js"></script>
   <script src="js/modules/auth.js"></script>
   <script src="js/modules/profile.js"></script>
+  <script src="js/modules/game-player.js"></script>
+  <script src="js/modules/tutorial.js"></script>
+  <script src="js/modules/live-site-sync.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

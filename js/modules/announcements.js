@@ -3,6 +3,7 @@
     const announcementTitle = document.getElementById('announceTitle');
     const announcementDialogTitle = document.getElementById('announcementDialogTitle');
     const announcementContent = document.getElementById('announcementContent');
+    const announcementPageContent = document.getElementById('announcementPageContent');
 
     function escapeAnnouncementHtml(text) {
       return text.replace(/[&<>"']/g, ch => ({
@@ -22,6 +23,25 @@
         .replace(/_([^_]+)_/g, '<em>$1</em>')
         .replace(/~~([^~]+)~~/g, '<del>$1</del>');
       return formatted.replace(/\u0000(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
+    }
+    function loadContributorSplash(container, contributor) {
+      const image = container.querySelector('.announcement-entry-avatar-image');
+      const fallback = container.querySelector('.announcement-entry-avatar-fallback');
+      if (!image || !fallback) return;
+      const extensions = ['png', 'webp', 'jpg', 'jpeg', 'avif', 'gif', 'svg', 'bmp'];
+      let extensionIndex = 0;
+      image.addEventListener('load', () => {
+        fallback.hidden = true;
+        image.hidden = false;
+      }, { once: true });
+      image.addEventListener('error', () => {
+        if (extensionIndex < extensions.length) {
+          image.src = 'assets/contributors/' + encodeURIComponent(contributor) + '/splash.' + extensions[extensionIndex++];
+        } else {
+          console.warn('No contributor splash found for "' + contributor + '".');
+        }
+      });
+      image.src = 'assets/contributors/' + encodeURIComponent(contributor) + '/splash.' + extensions[extensionIndex++];
     }
     function renderAnnouncementBody(markdown) {
       const output = [];
@@ -80,7 +100,6 @@
         } else if (/^\s*([-*_])\s*\1\s*\1+\s*$/.test(line)) {
           flushParagraph();
           closeList();
-          output.push('<hr>');
         } else {
           closeList();
           paragraph.push(line.trim());
@@ -93,13 +112,47 @@
     }
     function renderAnnouncement(markdown) {
       const lines = markdown.split(/\r?\n/);
+      let contributor = '';
+      const contributorIndex = lines.findIndex(line => /^\s*@c\s*:/i.test(line));
+      if (contributorIndex >= 0) {
+        const contributorMatch = /^\s*@c\s*:\s*([a-z0-9][a-z0-9_-]*)\s*:(.*)$/i.exec(lines[contributorIndex]);
+        if (contributorMatch) {
+          contributor = contributorMatch[1].toLowerCase();
+          const remainder = contributorMatch[2].trim();
+          if (remainder) lines[contributorIndex] = remainder;
+          else lines.splice(contributorIndex, 1);
+        }
+      }
+      let dateMarkup = '';
+      const timeIndex = lines.findIndex(line => /^\s*@time\s*:/i.test(line));
+      if (timeIndex >= 0) {
+        const timeMatch = /^\s*@time\s*:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*:(.*)$/i.exec(lines[timeIndex]);
+        if (timeMatch) {
+          const month = Number(timeMatch[1]);
+          const day = Number(timeMatch[2]);
+          const year = Number(timeMatch[3]);
+          const date = new Date(Date.UTC(year, month - 1, day));
+          if (date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day) {
+            const published = date.toISOString().slice(0, 10);
+            const label = new Intl.DateTimeFormat('en-US', {
+              month: 'short',
+              day: 'numeric',
+              timeZone: 'UTC'
+            }).format(date);
+            dateMarkup = '<span class="announcement-entry-meta">posted on <time class="announcement-date" datetime="'
+              + published + '">' + label + '</time></span>';
+            const remainder = timeMatch[4].trim();
+            if (remainder) lines[timeIndex] = remainder;
+            else lines.splice(timeIndex, 1);
+          }
+        }
+      }
       const headingIndex = lines.findIndex(line => /^\s*#\s+/.test(line));
       const title = headingIndex < 0
         ? 'Latest update'
         : lines[headingIndex].replace(/^\s*#\s+/, '').replace(/\s+#+\s*$/, '').trim() || 'Latest update';
       if (headingIndex >= 0) lines.splice(headingIndex, 1);
-      const dateIndex = lines.findIndex(line => /^\s*(?:published|date):\s*\d{4}-\d{2}-\d{2}\s*$/i.test(line));
-      let dateMarkup = '';
+      const dateIndex = dateMarkup ? -1 : lines.findIndex(line => /^\s*(?:published|date):\s*\d{4}-\d{2}-\d{2}\s*$/i.test(line));
       if (dateIndex >= 0) {
         const dateMatch = /^\s*(?:published|date):\s*(\d{4}-\d{2}-\d{2})\s*$/i.exec(lines[dateIndex]);
         if (dateMatch) {
@@ -112,15 +165,29 @@
               day: 'numeric',
               timeZone: 'UTC'
             }).format(date);
-            dateMarkup = '<time class="announcement-date" datetime="' + published + '">' + label + '</time>';
+            dateMarkup = '<span class="announcement-entry-meta">posted on <time class="announcement-date" datetime="'
+              + published + '">' + label + '</time></span>';
             lines.splice(dateIndex, 1);
           }
         }
       }
       announcementTitle.textContent = title;
       announcementDialogTitle.textContent = 'Announcements';
-      announcementContent.innerHTML = '<article class="announcement-entry"><h3 class="announcement-entry-title">'
-        + escapeAnnouncementHtml(title) + '</h3>' + dateMarkup + renderAnnouncementBody(lines.join('\n')) + '</article>';
+      const author = contributor || 'Movlygames';
+      const markup = '<article class="announcement-entry">'
+        + '<span class="announcement-entry-avatar" aria-hidden="true"><span class="announcement-entry-avatar-fallback">'
+        + escapeAnnouncementHtml(author.charAt(0).toUpperCase())
+        + '</span><img class="announcement-entry-avatar-image" alt="" hidden></span>'
+        + '<header class="announcement-entry-header"><div class="announcement-entry-byline"><strong>'
+        + escapeAnnouncementHtml(author) + '</strong>' + dateMarkup + '</div><h3 class="announcement-entry-title">'
+        + escapeAnnouncementHtml(title) + '</h3></header>'
+        + '<div class="announcement-entry-body">' + renderAnnouncementBody(lines.join('\n')) + '</div></article>';
+      announcementContent.innerHTML = markup;
+      announcementPageContent.innerHTML = markup;
+      if (contributor) {
+        loadContributorSplash(announcementContent, contributor);
+        loadContributorSplash(announcementPageContent, contributor);
+      }
       document.getElementById('announceText').textContent = 'Click to read the latest announcement';
     }
 

@@ -1,23 +1,22 @@
 # MOVLYGAMES
 
-A fast, clean, single-page unblocked games (UBG) hub built with plain HTML, CSS, and JavaScript.
+A single-page games and web-app hub built with HTML, CSS, and vanilla JavaScript.
 
-Features
+## Features
 
-Large Game Library: Loads games dynamically with instant search (/), A–Z sorting, favorites, recently played tracking, and a random game picker.
+- Game catalog with search, sorting, favorites, recently played games, and local play-time tracking.
+- Game launch settings choose the built-in preview or a new tab; new tabs can use about:blank, a Blob URL, or the normal game URL. Blob URL prefixes vary by browser and site origin.
+- Settings keeps themes and quick toggles visible, with fonts, cloak, panic-key, and interface controls in accessible modal panels.
+- Home dashboard and announcements page.
+- Multiple themes, tab disguise options, an about:blank launcher, and a configurable panic key.
+- Optional live-site updates. In Settings, **Debug mode: on** keeps the page on its local HTML, CSS, and JavaScript. **Debug mode: off** allows the live repository sync. The choice is saved in local storage and takes effect after a reload.
 
-Home Dashboard: Features a Google-style autofill search bar, local play-time tracker, Continue Playing shelf, and a live Announcements card.
+## Project layout
 
-Live GitHub Sync: Automatically polls the bruhdiggerr-cmyk/MOVLYGAMES repository for changes to announcements.txt, style.css, index.html, and app.js and updates the UI live without manual refreshes.
+- `index.html` — Page markup and script/style entry points.
+- `css/` — Base, theme, profile, game-player, feedback, and background styles.
+- `js/app.js` — App coordinator, navigation, settings, and page-level state.
+- `js/modules/` — Feature modules for catalog loading, game playback, announcements, tutorial, live sync, theme settings, authentication, profile, and feedback.
+- `announcements.md` — Local announcement content used by Debug mode.
 
-Custom Themes & Cloaking: Includes 11 color themes, tab title/icon disguises (Classroom, Docs, Drive, Slides, Gmail, Google, or custom), about:blank launcher, custom cursor options, and a configurable panic key (redirect or fake Classroom page).
-
-Files
-
-index.html — Page structure and views (Home, Games, Apps, Settings, Credits, Game Player).
-
-style.css — Layout, responsive grid, and theme variables.
-
-app.js — Game loader, search, local storage state, cloaking, and live GitHub sync.
-
-announcements.txt — Plain-text announcement displayed on the Home dashboard.
+Feature scripts register their initializers under `window.MovlyModules`; `index.html` loads those modules before `js/app.js`.

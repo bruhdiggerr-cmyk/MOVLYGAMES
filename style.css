@@ -106,6 +106,7 @@ body.view-games #home, body.view-apps #home, body.view-links #home, body.view-se
 #homeSearchClear:hover { opacity: 1; }
 #homeSuggestions { position: absolute; top: 100%; left: 0; right: 0; background: var(--panel); border: 1px solid var(--accent); border-top: 1px solid var(--line); border-radius: 0 0 22px 22px; box-shadow: 0 14px 32px rgba(0,0,0,0.35); display: none; max-height: 340px; overflow-y: auto; }
 .home-search-wrap.open #homeSuggestions { display: block; }
+.home-section-head { display: flex; align-items: center; justify-content: space-between; margin-top:16px; margin: 16px 0 8px; }
 .sug-item { display: flex; align-items: center; gap: 12px; padding: 9px 18px; transition: background 0.1s ease; }
 .sug-item:hover, .sug-item.active { background: var(--thumb); }
 .sug-icon { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; background: var(--thumb); border: 1px solid var(--line); flex: none; }
@@ -182,7 +183,7 @@ body.view-games #home, body.view-apps #home, body.view-links #home, body.view-se
 
 #fake { position: fixed; inset: 0; z-index: 9000; background: #fff; color: #202124; display: none; font-family: Arial, sans-serif; overflow: auto; }
 body.fake #fake { display: block; }
-.fk-bar { height: 64px; border-bottom: 1px solid #dadce0; display: flex; align-items: center; gap: 22px; padding: 0 24px; }
+.fk-bar { height: 64px; display: flex; align-items: center; gap: 22px; padding: 0 24px; }
 .fk-menu, .fk-logo { font-size: 22px; color: #5f6368; }
 .fk-grid { display: flex; flex-wrap: wrap; gap: 24px; padding: 28px; }
 .fk-card { width: 304px; height: 200px; border: 1px solid #dadce0; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
